@@ -69,6 +69,7 @@ export default async function StaffToday() {
         branch={scope.branch}
         initial={JSON.parse(JSON.stringify(clock))}
         stepUpRequired={scope.policy.stepUp.clock}
+        zone={scope.zone}
         sandbox={config().sandbox}
       />
       <section className="card pad">

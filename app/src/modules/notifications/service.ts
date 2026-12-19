@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { z } from "zod";
 import { one, pool, q } from "@/shared/server/db";
 import { notFound } from "@/shared/server/errors";

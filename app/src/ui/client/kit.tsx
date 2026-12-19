@@ -213,8 +213,9 @@ export function ApiForm({
 
 export function Refresher({ ms, label = true }: { ms: number; label?: boolean }) {
   const router = useRouter();
-  const [at, setAt] = useState(() => new Date());
+  const [at, setAt] = useState<Date | null>(null);
   useEffect(() => {
+    setAt(new Date());
     const t = setInterval(() => {
       if (document.visibilityState === "visible") {
         router.refresh();
@@ -223,7 +224,7 @@ export function Refresher({ ms, label = true }: { ms: number; label?: boolean })
     }, ms);
     return () => clearInterval(t);
   }, [ms, router]);
-  if (!label) return null;
+  if (!label || !at) return null;
   return (
     <small className="sub" aria-live="off">
       آخرین دریافت{" "}

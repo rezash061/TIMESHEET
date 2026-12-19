@@ -1,0 +1,43 @@
+$ npm run format:check
+exit=0
+All matched files use Prettier code style!
+
+$ npm run lint
+exit=0
+
+$ npm run typecheck
+exit=0
+
+$ npm test
+exit=0
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+
+$ npm run test:contract
+exit=0
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+
+$ npm run test:db
+exit=0
+ Test Files  4 passed (4)
+      Tests  31 passed (31)
+
+$ npm run test:ref
+exit=0
+14 assertions passed
+300 exhaustive cross-checks passed
+
+$ npm run build
+exit=0
+routes listed: 144
+
+$ npm run test:e2e   (next start + worker on a freshly seeded TEST database, Chrome)
+exit=0
+  27 passed (52.6s)
+
+$ npm run bench
+exit=0
+{"instance":{"employees":30,"slots":84,"skills":3,"seed":20261219},"engine":"highs","status":"optimal","score":[0,0,19440,235,84,0],"filled":84,"gaps":0,"violations":0,"validatorScore":[0,0,19440,235,84,0],"scoreMatches":true,"wallMs":2192,"rssMb":231,"heapDeltaMb":3,"node":"v22.23.5","at":"2026-12-19T13:53:05.215Z"}
+
+Recorded 2026-12-19T14:12:32Z on Node v22.23.5, PostgreSQL 16.15

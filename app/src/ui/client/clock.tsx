@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useNow } from "./use-now";
+import { faDigits } from "@/shared/time/persian";
 import { call, errorText, toast, ApiError } from "./api";
 import { stepUp } from "./stepup";
 
@@ -29,7 +31,9 @@ export function ClockPanel({
   stepUpRequired,
   sandbox,
   big,
+  zone = "Asia/Tehran",
 }: {
+  zone?: string;
   branch: string;
   initial: State;
   stepUpRequired: boolean;
@@ -40,15 +44,15 @@ export function ClockPanel({
   const [st, setSt] = useState(initial);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [skew] = useState(() => new Date(initial.serverTime).getTime() - Date.now());
-  const [now, setNow] = useState(() => Date.now() + skew);
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now() + skew), 1000);
-    return () => clearInterval(t);
-  }, [skew]);
+  // server time is authoritative: measure the device clock offset once, after hydration
+  const [skew, setSkew] = useState(0);
+  useEffect(() => setSkew(new Date(initial.serverTime).getTime() - Date.now()), [initial.serverTime]);
+  const tick = useNow(1000, skew);
+  const now = tick ?? new Date(initial.serverTime).getTime();
   useEffect(() => setSt(initial), [initial]);
   const fmt = (ms: number) =>
     new Intl.DateTimeFormat("fa-IR", {
+      timeZone: zone,
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -94,7 +98,7 @@ export function ClockPanel({
     <section className="card pad stack" aria-labelledby="clk">
       <h2 id="clk">ثبت زمان</h2>
       <div className="clockface" aria-live="off">
-        {fmt(now)}
+        {tick === null ? "\u00a0" : fmt(now)}
       </div>
       <p className="sub" style={{ textAlign: "center" }}>
         زمان سرور ملاک است؛ ساعت دستگاه شما اثری ندارد.
@@ -102,7 +106,9 @@ export function ClockPanel({
       {st.open ? (
         <p className={`banner ${onBreak ? "warn" : "ok"}`} aria-live="polite">
           {onBreak ? "در استراحت" : "در شیفت"} از {fmt(new Date(st.open.started).getTime())} · کار خالص{" "}
-          {Math.floor(workedMs / 3600000)}:{String(Math.floor((workedMs % 3600000) / 60000)).padStart(2, "0")}
+          {faDigits(
+            `${Math.floor(workedMs / 3600000)}:${String(Math.floor((workedMs % 3600000) / 60000)).padStart(2, "0")}`,
+          )}
           {st.open.flags.includes("no_shift") && " · خارج از برنامه"}
           {st.open.flags.includes("missing_out") && " · خروج فراموش‌شده؛ اصلاح بخواهید"}
         </p>

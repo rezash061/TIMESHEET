@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Act, Refresher, Dialog } from "@/ui/client/kit";
 import { WakeLock } from "@/ui/client/device";
+import { useNow } from "@/ui/client/use-now";
 import { ORDER_STATE_FA, PAYMENT_STATE_FA, toman } from "@/ui/format";
 
 export type QueueOrder = {
@@ -38,8 +39,9 @@ const TABS: [string, string][] = [
   ["history", "تحویل یا لغو"],
 ];
 
-const ago = (iso: string) => {
-  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+const ago = (iso: string, now: number | null) => {
+  if (now === null) return "";
+  const m = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
   return m < 1 ? "همین حالا" : `${new Intl.NumberFormat("fa-IR").format(m)} دقیقه پیش`;
 };
 
@@ -56,6 +58,7 @@ export function OrderQueue({
   detailBase: string;
   canCancel: boolean;
 }) {
+  const now = useNow(30000);
   const [cancel, setCancel] = useState<QueueOrder | null>(null);
   const [reason, setReason] = useState("");
   return (
@@ -106,7 +109,7 @@ export function OrderQueue({
                 <p>{o.summary}</p>
                 <small className="sub">
                   {new Intl.NumberFormat("fa-IR").format(o.count)} قلم · {toman(o.total)} ·{" "}
-                  {ago(o.paidAt ?? o.createdAt)}
+                  {ago(o.paidAt ?? o.createdAt, now)}
                 </small>
                 <div className="row wrap">
                   {o.payment && (

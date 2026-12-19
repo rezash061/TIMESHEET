@@ -26,9 +26,10 @@ export function PasskeyManager({ creds }: { creds: Cred[] }) {
                 <br />
                 <small className="sub">
                   ثبت:{" "}
-                  {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium" }).format(
-                    new Date(c.createdAt),
-                  )}
+                  {new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+                    dateStyle: "medium",
+                    timeZone: "Asia/Tehran",
+                  }).format(new Date(c.createdAt))}
                 </small>
               </span>
               <button

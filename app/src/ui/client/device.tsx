@@ -20,10 +20,13 @@ export function SwRegister() {
         });
       })
       .catch(() => {});
+    // Reload only when the person accepted an update. The first install also fires controllerchange
+    // (clients.claim) and must not reload a page that may hold unsaved input.
     let reloaded = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (!reloaded) {
+      if (!reloaded && sessionStorage.getItem("sarv_sw_update") === "1") {
         reloaded = true;
+        sessionStorage.removeItem("sarv_sw_update");
         location.reload();
       }
     });
@@ -35,7 +38,10 @@ export function SwRegister() {
       <button
         className="btn link"
         style={{ color: "#fff" }}
-        onClick={() => waiting.postMessage({ type: "SKIP_WAITING" })}
+        onClick={() => {
+          sessionStorage.setItem("sarv_sw_update", "1");
+          waiting.postMessage({ type: "SKIP_WAITING" });
+        }}
       >
         به‌روزرسانی
       </button>
