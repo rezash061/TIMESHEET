@@ -7,7 +7,13 @@ import { Board, type BoardData } from "./board";
 
 export const metadata = { title: "بررسی چیدمان" };
 
-export default async function SchedulePage({ params, searchParams }: { params: Promise<{ branch: string; id: string }>; searchParams: Promise<{ slot?: string }> }) {
+export default async function SchedulePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ branch: string; id: string }>;
+  searchParams: Promise<{ slot?: string }>;
+}) {
   const { branch, id } = await params;
   const { slot } = await searchParams;
   if (!isUuid(id)) notFound();
@@ -15,5 +21,14 @@ export default async function SchedulePage({ params, searchParams }: { params: P
   const b = await load(scheduleBoard(scope, id));
   if (!b) notFound();
   const data = JSON.parse(JSON.stringify(b)) as BoardData;
-  return <Board key={`${id}:${String(data.schedule.rev)}`} branch={branch} zone={scope.zone} today={todayIn(scope.zone)} data={data} openSlot={slot && isUuid(slot) ? slot : undefined} />;
+  return (
+    <Board
+      key={`${id}:${String(data.schedule.rev)}`}
+      branch={branch}
+      zone={scope.zone}
+      today={todayIn(scope.zone)}
+      data={data}
+      openSlot={slot && isUuid(slot) ? slot : undefined}
+    />
+  );
 }

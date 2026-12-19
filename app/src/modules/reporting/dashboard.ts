@@ -10,7 +10,18 @@ export async function managerToday(scope: Scope) {
   const today = todayIn(scope.zone);
   const t0 = localToUtc(today, 0, scope.zone),
     t1 = localToUtc(addDays(today, 1), 0, scope.zone);
-  const shifts = await q<{ slot: string; person: string; name: string; skill: string; start: Date; end: Date; label: string; present: boolean; clockedAt: Date | null; schedule: string }>(
+  const shifts = await q<{
+    slot: string;
+    person: string;
+    name: string;
+    skill: string;
+    start: Date;
+    end: Date;
+    label: string;
+    present: boolean;
+    clockedAt: Date | null;
+    schedule: string;
+  }>(
     pool(),
     `SELECT b.slot,b.person,a.display_name AS name,sk.name AS skill,lower(b.span) AS start,upper(b.span) AS "end",sh.label,sh.schedule,
             EXISTS(SELECT 1 FROM attendance x WHERE x.org=b.org AND x.branch=b.branch AND x.person=b.person AND x.ended IS NULL) AS present,
@@ -21,7 +32,14 @@ export async function managerToday(scope: Scope) {
       WHERE b.org=$1 AND b.branch=$2 AND b.span && tstzrange($3,$4) ORDER BY lower(b.span), a.display_name`,
     [scope.org, scope.branch, t0, t1],
   );
-  const gapsToday = await q<{ slot: string; skill: string; start: Date; end: Date; label: string; schedule: string }>(
+  const gapsToday = await q<{
+    slot: string;
+    skill: string;
+    start: Date;
+    end: Date;
+    label: string;
+    schedule: string;
+  }>(
     pool(),
     `SELECT sl.id AS slot, sk.name AS skill, lower(sh.span) AS start, upper(sh.span) AS "end", sh.label, sh.schedule
        FROM slots sl JOIN shifts sh ON sh.org=sl.org AND sh.branch=sl.branch AND sh.id=sl.shift JOIN schedules sc ON sc.org=sh.org AND sc.branch=sh.branch AND sc.id=sh.schedule
@@ -64,7 +82,16 @@ export async function managerToday(scope: Scope) {
        FROM orders o WHERE o.org=$1 AND o.branch=$2 AND o.state<>'awaiting_payment' ORDER BY o.created_at DESC LIMIT 6`,
     [scope.org, scope.branch],
   );
-  return { today, week, shifts, gapsToday, counts, coverage: cov ?? null, recentOrders, fetchedAt: new Date().toISOString() };
+  return {
+    today,
+    week,
+    shifts,
+    gapsToday,
+    counts,
+    coverage: cov ?? null,
+    recentOrders,
+    fetchedAt: new Date().toISOString(),
+  };
 }
 
 export async function weekReadiness(scope: Scope, firstDay: string) {
@@ -95,8 +122,21 @@ export async function weekReadiness(scope: Scope, firstDay: string) {
   } catch (e) {
     error = (e as Error).message;
   }
-  const br = await one<{ input_rev: number }>(pool(), `SELECT input_rev FROM branches WHERE org=$1 AND id=$2`, [scope.org, scope.branch]);
-  return { week: firstDay, needed, error, warnings, missing: await needsReminder(scope), versions, jobs, inputRev: br!.input_rev };
+  const br = await one<{ input_rev: number }>(
+    pool(),
+    `SELECT input_rev FROM branches WHERE org=$1 AND id=$2`,
+    [scope.org, scope.branch],
+  );
+  return {
+    week: firstDay,
+    needed,
+    error,
+    warnings,
+    missing: await needsReminder(scope),
+    versions,
+    jobs,
+    inputRev: br!.input_rev,
+  };
 }
 
 export async function staffToday(scope: Scope) {
@@ -194,7 +234,11 @@ export async function scheduleBoard(scope: Scope, scheduleId: string) {
       WHERE m.org=$1 AND m.branch=$2 AND m.active GROUP BY m.org,m.id,a.display_name ORDER BY a.display_name`,
     [scope.org, scope.branch],
   );
-  const current = await one<{ id: string }>(pool(), `SELECT id FROM schedules WHERE org=$1 AND branch=$2 AND week=$3 AND state='published'`, [scope.org, scope.branch, sc.week]);
+  const current = await one<{ id: string }>(
+    pool(),
+    `SELECT id FROM schedules WHERE org=$1 AND branch=$2 AND week=$3 AND state='published'`,
+    [scope.org, scope.branch, sc.week],
+  );
   let compare: { key: string; person: string | null }[] = [];
   const cmpId = sc.state === "published" ? sc.base : (current?.id ?? sc.base);
   if (cmpId && cmpId !== sc.id)
@@ -203,6 +247,17 @@ export async function scheduleBoard(scope: Scope, scheduleId: string) {
       `SELECT sh.origin||'|'||sl.skill||'|'||sl.ordinal AS key, sl.person FROM slots sl JOIN shifts sh ON sh.org=sl.org AND sh.branch=sl.branch AND sh.id=sl.shift WHERE sh.org=$1 AND sh.branch=$2 AND sh.schedule=$3`,
       [scope.org, scope.branch, cmpId],
     );
-  const br = await one<{ input_rev: number }>(pool(), `SELECT input_rev FROM branches WHERE org=$1 AND id=$2`, [scope.org, scope.branch]);
-  return { schedule: { ...sc, stale: sc.input_rev !== br!.input_rev }, slots, team, compareWith: cmpId, compare, currentPublished: current?.id ?? null };
+  const br = await one<{ input_rev: number }>(
+    pool(),
+    `SELECT input_rev FROM branches WHERE org=$1 AND id=$2`,
+    [scope.org, scope.branch],
+  );
+  return {
+    schedule: { ...sc, stale: sc.input_rev !== br!.input_rev },
+    slots,
+    team,
+    compareWith: cmpId,
+    compare,
+    currentPublished: current?.id ?? null,
+  };
 }

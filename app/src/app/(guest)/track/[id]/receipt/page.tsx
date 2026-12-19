@@ -25,7 +25,9 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
               <tr key={l.id}>
                 <td>
                   {faDigits(l.qty)}× {l.snapshot.itemName} ({l.snapshot.variantName})
-                  {l.snapshot.modifiers.length > 0 && <div>+ {l.snapshot.modifiers.map((m) => m.name).join("، ")}</div>}
+                  {l.snapshot.modifiers.length > 0 && (
+                    <div>+ {l.snapshot.modifiers.map((m) => m.name).join("، ")}</div>
+                  )}
                 </td>
                 <td style={{ textAlign: "left" }}>{toman(l.unit * l.qty).replace(" تومان", "")}</td>
               </tr>
@@ -37,13 +39,19 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
           <b>جمع</b>
           <b>{toman(o.total)}</b>
         </div>
-        <div>پرداخت: تأیید شده {o.payment.verifiedAt && `در ${faDateTime(o.payment.verifiedAt, o.zone)}`}</div>
+        <div>
+          پرداخت: تأیید شده {o.payment.verifiedAt && `در ${faDateTime(o.payment.verifiedAt, o.zone)}`}
+        </div>
         {o.payment.reference && (
           <div>
             مرجع: <bdi dir="ltr">{o.payment.reference}</bdi>
           </div>
         )}
-        {o.refund && <div>استرداد: {toman(o.refund.amount)} ({o.refund.state === "confirmed" ? "انجام شد" : "در جریان"})</div>}
+        {o.refund && (
+          <div>
+            استرداد: {toman(o.refund.amount)} ({o.refund.state === "confirmed" ? "انجام شد" : "در جریان"})
+          </div>
+        )}
       </article>
       <ShareReceipt />
     </div>

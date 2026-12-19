@@ -2,7 +2,8 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 
 export const sha256 = (s: string | Buffer) => createHash("sha256").update(s).digest("hex");
 export const randomToken = (bytes = 32) => randomBytes(bytes).toString("base64url");
-export const hmac = (secret: string, data: string) => createHmac("sha256", secret).update(data).digest("base64url");
+export const hmac = (secret: string, data: string) =>
+  createHmac("sha256", secret).update(data).digest("base64url");
 export function safeEqual(a: string, b: string) {
   const A = Buffer.from(a),
     B = Buffer.from(b);

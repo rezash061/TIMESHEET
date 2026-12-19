@@ -7,14 +7,40 @@ import { notFound } from "next/navigation";
 import { faDateTime, faDigits, toman, ORDER_STATE_FA, PAYMENT_STATE_FA } from "@/ui/format";
 import { OrderActions } from "./order-actions";
 
-type Line = { id: string; qty: number; unit: number; note: string | null; snapshot: { itemName: string; variantName: string; station: string; modifiers: { name: string; price: number }[] } };
+type Line = {
+  id: string;
+  qty: number;
+  unit: number;
+  note: string | null;
+  snapshot: {
+    itemName: string;
+    variantName: string;
+    station: string;
+    modifiers: { name: string; price: number }[];
+  };
+};
 
 export async function OrderDetail({ scope, id, base }: { scope: Scope; id: string; base: string }) {
   const o = await load(orderView(scope.org, scope.branch, id));
   if (!o) notFound();
-  const prints = can(scope, "prints.manage") ? ((await listPrints(scope, id)) as { id: string; kind: string; station: string | null; state: string; copyNo: number; createdAt: string }[]) : [];
+  const prints = can(scope, "prints.manage")
+    ? ((await listPrints(scope, id)) as {
+        id: string;
+        kind: string;
+        station: string | null;
+        state: string;
+        copyNo: number;
+        createdAt: string;
+      }[])
+    : [];
   const lines = o.lines as Line[];
-  const pay = o.payment as { id: string; state: string; amount: number; reference: string | null; verifiedAt: string | null } | null;
+  const pay = o.payment as {
+    id: string;
+    state: string;
+    amount: number;
+    reference: string | null;
+    verifiedAt: string | null;
+  } | null;
   const refund = o.refund as { id: string; state: string; amount: number; reference: string | null } | null;
   const stations = [...new Set(lines.map((l) => l.snapshot.station))];
   return (
@@ -25,7 +51,9 @@ export async function OrderDetail({ scope, id, base }: { scope: Scope; id: strin
         </Link>
         <div className="row wrap">
           <h1>سفارش #{faDigits(String(o.number))}</h1>
-          <span className={`badge ${ORDER_STATE_FA[String(o.state)][1]}`}>{ORDER_STATE_FA[String(o.state)][0]}</span>
+          <span className={`badge ${ORDER_STATE_FA[String(o.state)][1]}`}>
+            {ORDER_STATE_FA[String(o.state)][0]}
+          </span>
         </div>
         <p>
           میز {faDigits(String(o.table ?? "—"))} · {faDateTime(String(o.createdAt), scope.zone)}
@@ -81,11 +109,20 @@ export async function OrderDetail({ scope, id, base }: { scope: Scope; id: strin
           <h2>پرداخت</h2>
           {pay ? (
             <div className="stack-s">
-              <span className={`badge ${PAYMENT_STATE_FA[pay.state]?.[1]}`}>{PAYMENT_STATE_FA[pay.state]?.[0]}</span>
+              <span className={`badge ${PAYMENT_STATE_FA[pay.state]?.[1]}`}>
+                {PAYMENT_STATE_FA[pay.state]?.[0]}
+              </span>
               <small>
-                {toman(pay.amount)} {pay.reference && <>· مرجع <bdi dir="ltr">{pay.reference}</bdi></>}
+                {toman(pay.amount)}{" "}
+                {pay.reference && (
+                  <>
+                    · مرجع <bdi dir="ltr">{pay.reference}</bdi>
+                  </>
+                )}
               </small>
-              {pay.verifiedAt && <small className="sub">تأیید سرور: {faDateTime(pay.verifiedAt, scope.zone)}</small>}
+              {pay.verifiedAt && (
+                <small className="sub">تأیید سرور: {faDateTime(pay.verifiedAt, scope.zone)}</small>
+              )}
             </div>
           ) : (
             <p className="sub">پرداختی ثبت نشده است.</p>
@@ -93,7 +130,12 @@ export async function OrderDetail({ scope, id, base }: { scope: Scope; id: strin
           {refund && (
             <p className="box blue">
               استرداد {toman(refund.amount)} · {refund.state}
-              {refund.reference && <> · مرجع <bdi dir="ltr">{refund.reference}</bdi></>}
+              {refund.reference && (
+                <>
+                  {" "}
+                  · مرجع <bdi dir="ltr">{refund.reference}</bdi>
+                </>
+              )}
             </p>
           )}
           <OrderActions
@@ -115,11 +157,20 @@ export async function OrderDetail({ scope, id, base }: { scope: Scope; id: strin
                 {prints.map((p) => (
                   <li key={p.id} className="between task">
                     <span>
-                      {p.kind === "receipt" ? "رسید" : `برگهٔ ${p.station === "kitchen" ? "آشپزخانه" : p.station === "bar" ? "بار" : p.station}`} · نسخهٔ {faDigits(p.copyNo)}
+                      {p.kind === "receipt"
+                        ? "رسید"
+                        : `برگهٔ ${p.station === "kitchen" ? "آشپزخانه" : p.station === "bar" ? "بار" : p.station}`}{" "}
+                      · نسخهٔ {faDigits(p.copyNo)}
                     </span>
                     <span className="row">
-                      <span className={`badge ${p.state === "confirmed" ? "green" : p.state === "failed" ? "rose" : "gray"}`}>
-                        {{ queued: "در صف", opened: "باز شد", confirmed: "چاپ تأیید شد", failed: "ناموفق" }[p.state]}
+                      <span
+                        className={`badge ${p.state === "confirmed" ? "green" : p.state === "failed" ? "rose" : "gray"}`}
+                      >
+                        {
+                          { queued: "در صف", opened: "باز شد", confirmed: "چاپ تأیید شد", failed: "ناموفق" }[
+                            p.state
+                          ]
+                        }
                       </span>
                       <Link className="btn link" href={`${base}/${id}/print?job=${p.id}`}>
                         بازچاپ

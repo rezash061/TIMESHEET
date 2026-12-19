@@ -2,11 +2,16 @@ import type { Person, Plan, Score, Slot, SolveResult, SolveStatus } from "./type
 import { conflict, duration, reasons } from "./eligibility";
 import { scorePlan } from "./objective";
 
-export type MipSolver = (lp: string, timeLimitSec: number) => Promise<{ status: string; objective: number; cols: Record<string, number> }>;
+export type MipSolver = (
+  lp: string,
+  timeLimitSec: number,
+) => Promise<{ status: string; objective: number; cols: Record<string, number> }>;
 
 type Term = [number, string];
 const lin = (terms: Term[]) =>
-  terms.length === 0 ? "0 u_0" : terms.map(([c, v], i) => `${c < 0 ? "-" : i ? "+" : ""} ${Math.abs(c)} ${v}`).join(" ");
+  terms.length === 0
+    ? "0 u_0"
+    : terms.map(([c, v], i) => `${c < 0 ? "-" : i ? "+" : ""} ${Math.abs(c)} ${v}`).join(" ");
 
 /**
  * Exact lexicographic integer model (spec §4.2). Each objective is solved in turn and its proven optimum is fixed
@@ -19,7 +24,16 @@ export async function milpSolve(
   opts: { timeLimitSec?: number } = {},
 ): Promise<SolveResult> {
   const t0 = Date.now();
-  if (!slots.length) return { plan: {}, score: scorePlan(peopleIn, [], {}), status: "optimal", nodes: 0, engine: "highs", ms: 0, stages: [] };
+  if (!slots.length)
+    return {
+      plan: {},
+      score: scorePlan(peopleIn, [], {}),
+      status: "optimal",
+      nodes: 0,
+      engine: "highs",
+      ms: 0,
+      stages: [],
+    };
   const deadline = t0 + (opts.timeLimitSec ?? 20) * 1000;
   const people = [...peopleIn].sort((a, b) => a.id.localeCompare(b.id, "en"));
   const pIdx = new Map(people.map((p, i) => [p.id, i]));
@@ -68,9 +82,13 @@ export async function milpSolve(
       for (let j = i + 1; j < vs.length; j++) {
         const A = slots[vs[i].s],
           B = slots[vs[j].s];
-        if (conflict(A.a, A.b, [B.a, B.b], p.rest)) cons.push(` o${pi}_${vs[i].s}_${vs[j].s}: ${vs[i].name} + ${vs[j].name} <= 1`);
+        if (conflict(A.a, A.b, [B.a, B.b], p.rest))
+          cons.push(` o${pi}_${vs[i].s}_${vs[j].s}: ${vs[i].name} + ${vs[j].name} <= 1`);
       }
-    if (vs.length) cons.push(` c${pi}: ${lin(vs.map((v) => [duration(slots[v.s]), v.name] as Term))} <= ${p.max - p.used}`);
+    if (vs.length)
+      cons.push(
+        ` c${pi}: ${lin(vs.map((v) => [duration(slots[v.s]), v.name] as Term))} <= ${p.max - p.used}`,
+      );
     // |W - target|: dev >= W - T, dev >= T - W where W = used + Σ d x
     const d = `d_${pi}`;
     const w = vs.map((v) => [duration(slots[v.s]), v.name] as Term);
@@ -90,7 +108,9 @@ export async function milpSolve(
         rot.push([2 * p.history + 2 * k - 1, y]);
         if (k > 1) cons.push(` yo${pi}_${k}: ${ys[k - 2]} - ${y} >= 0`);
       }
-      cons.push(` yc${pi}: ${lin([...ys.map((y) => [1, y] as Term), ...hardVs.map((v) => [-1, v.name] as Term)])} = 0`);
+      cons.push(
+        ` yc${pi}: ${lin([...ys.map((y) => [1, y] as Term), ...hardVs.map((v) => [-1, v.name] as Term)])} = 0`,
+      );
     }
   });
 
@@ -109,13 +129,23 @@ export async function milpSolve(
   }
   objectives.push({ name: "target", terms: devs, constant: 0 });
   objectives.push({ name: "rotation", terms: rot, constant: rotConst });
-  objectives.push({ name: "preference", terms: x.map((v) => [slots[v.s].cost?.[people[v.p].id] ?? 1, v.name] as Term), constant: 0 });
   objectives.push({
-    name: "recency",
-    terms: x.filter((v) => slots[v.s].hard && people[v.p].last > 0).map((v) => [people[v.p].last, v.name] as Term),
+    name: "preference",
+    terms: x.map((v) => [slots[v.s].cost?.[people[v.p].id] ?? 1, v.name] as Term),
     constant: 0,
   });
-  objectives.push({ name: "tiebreak", terms: x.filter((v) => v.p > 0).map((v) => [v.p, v.name] as Term), constant: 0 });
+  objectives.push({
+    name: "recency",
+    terms: x
+      .filter((v) => slots[v.s].hard && people[v.p].last > 0)
+      .map((v) => [people[v.p].last, v.name] as Term),
+    constant: 0,
+  });
+  objectives.push({
+    name: "tiebreak",
+    terms: x.filter((v) => v.p > 0).map((v) => [v.p, v.name] as Term),
+    constant: 0,
+  });
 
   const fixed: string[] = [];
   const stages: NonNullable<SolveResult["stages"]> = [];
@@ -145,8 +175,14 @@ export async function milpSolve(
     const ts = Date.now();
     const r = await solver(lp, remaining);
     const value = r.status === "Optimal" || lastCols ? Math.round(r.objective) : null;
-    stages.push({ name: o.name, status: r.status, value: value === null ? null : value + o.constant, ms: Date.now() - ts });
-    if (r.status === "Infeasible") return { status: "infeasible", nodes: 0, engine: "highs", ms: Date.now() - t0, stages };
+    stages.push({
+      name: o.name,
+      status: r.status,
+      value: value === null ? null : value + o.constant,
+      ms: Date.now() - ts,
+    });
+    if (r.status === "Infeasible")
+      return { status: "infeasible", nodes: 0, engine: "highs", ms: Date.now() - t0, stages };
     const hasSolution = r.cols && Object.keys(r.cols).length > 0 && Number.isFinite(r.objective);
     if (r.status !== "Optimal") {
       if (hasSolution) lastCols = r.cols;
@@ -161,7 +197,14 @@ export async function milpSolve(
     lastCols = r.cols;
     if (o.terms.length) fixed.push(` f${k}: ${lin(o.terms)} <= ${Math.round(r.objective)}`);
   }
-  if (!lastCols) return { status: status === "optimal" ? "unknown" : status, nodes: 0, engine: "highs", ms: Date.now() - t0, stages };
+  if (!lastCols)
+    return {
+      status: status === "optimal" ? "unknown" : status,
+      nodes: 0,
+      engine: "highs",
+      ms: Date.now() - t0,
+      stages,
+    };
   const plan: Plan = {};
   slots.forEach((s, si) => {
     const v = (xBySlot.get(si) ?? []).find((v) => (lastCols![v.name] ?? 0) > 0.5);

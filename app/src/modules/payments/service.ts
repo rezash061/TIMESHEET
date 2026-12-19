@@ -25,14 +25,27 @@ registerJob("refund", async (job: JobRow) => {
   );
   if (!r) throw permanentError("refund missing");
   if (r.state !== "requested" && r.state !== "failed") return { state: r.state };
-  await q(pool(), `UPDATE refunds SET state='processing', rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`, [job.org, job.branch, id]);
+  await q(pool(), `UPDATE refunds SET state='processing', rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`, [
+    job.org,
+    job.branch,
+    id,
+  ]);
   try {
     const out = await gateway(r.provider).refund({ providerRef: r.provider_ref, amount: r.amount });
     // the provider reference is recorded, but the refund stays "processing" until an operator confirms it
-    await q(pool(), `UPDATE refunds SET external_ref=$4, rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`, [job.org, job.branch, id, out.refundRef]);
+    await q(pool(), `UPDATE refunds SET external_ref=$4, rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`, [
+      job.org,
+      job.branch,
+      id,
+      out.refundRef,
+    ]);
     return { state: "processing", ref: out.refundRef };
   } catch (e) {
-    await q(pool(), `UPDATE refunds SET state='failed', rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`, [job.org, job.branch, id]);
+    await q(pool(), `UPDATE refunds SET state='failed', rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`, [
+      job.org,
+      job.branch,
+      id,
+    ]);
     throw e;
   }
 });
@@ -49,17 +62,29 @@ export async function listRefunds(scope: Scope) {
 }
 
 /** Manual confirmation requires a reconcilable reference (and a fresh step-up when the branch policy says so). */
-export async function confirmRefund(scope: Scope, id: string, body: { reference: string; requestId: string }, proof: string | null, ifMatch?: number) {
+export async function confirmRefund(
+  scope: Scope,
+  id: string,
+  body: { reference: string; requestId: string },
+  proof: string | null,
+  ifMatch?: number,
+) {
   return tx(async (c) => {
     if (scope.policy.stepUp.refund) await consumeStepUp(c, scope, "refund.confirm", body.requestId, proof);
-    const r = await one<{ state: string; rev: number; external_ref: string | null }>(c, `SELECT state,rev,external_ref FROM refunds WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`, [scope.org, scope.branch, id]);
+    const r = await one<{ state: string; rev: number; external_ref: string | null }>(
+      c,
+      `SELECT state,rev,external_ref FROM refunds WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`,
+      [scope.org, scope.branch, id],
+    );
     if (!r) throw notFound("استرداد");
-    if (ifMatch !== undefined && ifMatch !== r.rev) throw new AppError("STALE_REVISION", "استرداد تغییر کرده است", { rev: r.rev });
+    if (ifMatch !== undefined && ifMatch !== r.rev)
+      throw new AppError("STALE_REVISION", "استرداد تغییر کرده است", { rev: r.rev });
     if (r.state === "confirmed") throw conflict("این استرداد قبلاً تأیید شده است");
     if (r.state !== "processing") throw conflict("استرداد هنوز به درگاه ارسال نشده است", { state: r.state });
     const ref = body.reference.trim();
     if (!ref) throw domain("مرجع استرداد لازم است", { field: "reference" });
-    if (r.external_ref && r.external_ref !== ref) throw domain("مرجع واردشده با مرجع درگاه مطابقت ندارد", { field: "reference" });
+    if (r.external_ref && r.external_ref !== ref)
+      throw domain("مرجع واردشده با مرجع درگاه مطابقت ندارد", { field: "reference" });
     const out = await one<{ rev: number }>(
       c,
       `UPDATE refunds SET state='confirmed', external_ref=$4, confirmed_at=now(), confirmed_by=$5, rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3 RETURNING rev`,
@@ -72,10 +97,18 @@ export async function confirmRefund(scope: Scope, id: string, body: { reference:
 
 export async function retryRefund(scope: Scope, id: string) {
   return tx(async (c) => {
-    const r = await one<{ state: string }>(c, `SELECT state FROM refunds WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`, [scope.org, scope.branch, id]);
+    const r = await one<{ state: string }>(
+      c,
+      `SELECT state FROM refunds WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`,
+      [scope.org, scope.branch, id],
+    );
     if (!r) throw notFound("استرداد");
     if (r.state !== "failed") throw conflict("فقط استرداد ناموفق قابل اجرای مجدد است");
-    await q(c, `UPDATE refunds SET state='requested', rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`, [scope.org, scope.branch, id]);
+    await q(c, `UPDATE refunds SET state='requested', rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`, [
+      scope.org,
+      scope.branch,
+      id,
+    ]);
     const { enqueue } = await import("@/shared/server/jobs");
     await enqueue(c, scope, "refund", { refund: id }, `refund:${id}:${Date.now()}`);
     return { id, state: "requested" };
@@ -95,7 +128,11 @@ export async function reconciliation(scope: Scope) {
 
 /** Operator-triggered inquiry for one unclear payment. */
 export async function inquirePayment(scope: Scope, id: string) {
-  const p = await one<{ provider: string; provider_ref: string | null }>(pool(), `SELECT provider,provider_ref FROM payments WHERE org=$1 AND branch=$2 AND id=$3`, [scope.org, scope.branch, id]);
+  const p = await one<{ provider: string; provider_ref: string | null }>(
+    pool(),
+    `SELECT provider,provider_ref FROM payments WHERE org=$1 AND branch=$2 AND id=$3`,
+    [scope.org, scope.branch, id],
+  );
   if (!p?.provider_ref) throw notFound("پرداخت");
   return settle(p.provider, p.provider_ref, "reconcile");
 }
@@ -114,7 +151,10 @@ export async function salesReport(scope: Scope, from: string, until: string) {
      SELECT day::text AS day, kind, count(*)::int AS count, sum(amount)::bigint AS amount FROM ev WHERE day>=$4::date AND day<$6::date GROUP BY 1,2 ORDER BY 1,2`,
     [scope.org, scope.branch, scope.zone, from, cutoff, until],
   );
-  const days = new Map<string, { day: string; paidCount: number; paid: number; refundCount: number; refunded: number; net: number }>();
+  const days = new Map<
+    string,
+    { day: string; paidCount: number; paid: number; refundCount: number; refunded: number; net: number }
+  >();
   for (const r of rows) {
     const d = days.get(r.day) ?? { day: r.day, paidCount: 0, paid: 0, refundCount: 0, refunded: 0, net: 0 };
     if (r.kind === "paid") ((d.paid += Number(r.amount)), (d.paidCount += r.count));
@@ -128,19 +168,33 @@ export async function salesReport(scope: Scope, from: string, until: string) {
     `SELECT count(*)::int AS n, coalesce(sum(amount),0)::bigint AS amount FROM payments WHERE org=$1 AND branch=$2 AND state IN ('pending','unknown')`,
     [scope.org, scope.branch],
   );
-  return { days: list, totals: list.reduce((t, d) => ({ paid: t.paid + d.paid, refunded: t.refunded + d.refunded, net: t.net + d.net }), { paid: 0, refunded: 0, net: 0 }), pending: pending! };
+  return {
+    days: list,
+    totals: list.reduce(
+      (t, d) => ({ paid: t.paid + d.paid, refunded: t.refunded + d.refunded, net: t.net + d.net }),
+      { paid: 0, refunded: 0, net: 0 },
+    ),
+    pending: pending!,
+  };
 }
 
 export async function salesCsv(scope: Scope, from: string, until: string) {
   const r = await salesReport(scope, from, until);
-  return toCsv(["branch", "businessDay", "paidCount", "paidIRR", "refundCount", "refundedIRR", "netIRR"], r.days.map((d) => [scope.branchName, d.day, d.paidCount, d.paid, d.refundCount, d.refunded, d.net]));
+  return toCsv(
+    ["branch", "businessDay", "paidCount", "paidIRR", "refundCount", "refundedIRR", "netIRR"],
+    r.days.map((d) => [scope.branchName, d.day, d.paidCount, d.paid, d.refundCount, d.refunded, d.net]),
+  );
 }
 
 /* ---------------- sandbox provider console (APP_MODE=sandbox only) ---------------- */
 
 export async function sandboxTxn(ref: string) {
   if (!config().sandbox) throw notFound("تراکنش");
-  const t = await one<{ ref: string; amount: number; currency: string; status: string; merchant: string }>(pool(), `SELECT ref,amount,currency,status,merchant FROM sandbox_gateway_txns WHERE ref=$1`, [ref]);
+  const t = await one<{ ref: string; amount: number; currency: string; status: string; merchant: string }>(
+    pool(),
+    `SELECT ref,amount,currency,status,merchant FROM sandbox_gateway_txns WHERE ref=$1`,
+    [ref],
+  );
   if (!t) throw notFound("تراکنش");
   const p = await one<{ purchase: string; number: number; branch: string }>(
     pool(),
@@ -150,11 +204,18 @@ export async function sandboxTxn(ref: string) {
   return { ...t, order: p?.purchase, number: p?.number, branch: p?.branch };
 }
 
-export async function sandboxDecide(ref: string, outcome: "success" | "failure" | "pending" | "delayed" | "duplicate" | "mismatch") {
+export async function sandboxDecide(
+  ref: string,
+  outcome: "success" | "failure" | "pending" | "delayed" | "duplicate" | "mismatch",
+) {
   if (!config().sandbox) throw notFound("تراکنش");
   const map: Record<string, [string, string]> = {
-    success: ["paid", "null"], duplicate: ["paid", "null"], failure: ["failed", "null"], pending: ["pending", "null"],
-    delayed: ["pending", "now()+interval '20 seconds'"], mismatch: ["paid", "null"],
+    success: ["paid", "null"],
+    duplicate: ["paid", "null"],
+    failure: ["failed", "null"],
+    pending: ["pending", "null"],
+    delayed: ["pending", "now()+interval '20 seconds'"],
+    mismatch: ["paid", "null"],
   };
   const [status, confirmAt] = map[outcome];
   const r = await q(
@@ -170,15 +231,29 @@ export async function sandboxDecide(ref: string, outcome: "success" | "failure" 
 /** Operator-initiated full refund of a paid order (pilot: full amount only). */
 export async function requestRefund(scope: Scope, orderId: string, body: { reason: string }) {
   return tx(async (c) => {
-    await one(c, `SELECT 1 FROM orders WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`, [scope.org, scope.branch, orderId]);
-    const p = await one<{ id: string; amount: number }>(c, `SELECT id,amount FROM payments WHERE org=$1 AND branch=$2 AND purchase=$3 AND state='paid'`, [scope.org, scope.branch, orderId]);
+    await one(c, `SELECT 1 FROM orders WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`, [
+      scope.org,
+      scope.branch,
+      orderId,
+    ]);
+    const p = await one<{ id: string; amount: number }>(
+      c,
+      `SELECT id,amount FROM payments WHERE org=$1 AND branch=$2 AND purchase=$3 AND state='paid'`,
+      [scope.org, scope.branch, orderId],
+    );
     if (!p) throw conflict("این سفارش پرداخت موفق ندارد");
-    const ex = await one(c, `SELECT 1 FROM refunds WHERE org=$1 AND branch=$2 AND payment=$3`, [scope.org, scope.branch, p.id]);
+    const ex = await one(c, `SELECT 1 FROM refunds WHERE org=$1 AND branch=$2 AND payment=$3`, [
+      scope.org,
+      scope.branch,
+      p.id,
+    ]);
     if (ex) throw conflict("برای این پرداخت قبلاً استرداد ثبت شده است");
     if (!body.reason.trim()) throw domain("دلیل استرداد لازم است", { field: "reason" });
-    const r = await one<{ id: string }>(c, `INSERT INTO refunds(org,branch,state,amount,reason,payment,requested_by) VALUES($1,$2,'requested',$3,$4,$5,$6) RETURNING id`, [
-      scope.org, scope.branch, p.amount, body.reason, p.id, scope.member,
-    ]);
+    const r = await one<{ id: string }>(
+      c,
+      `INSERT INTO refunds(org,branch,state,amount,reason,payment,requested_by) VALUES($1,$2,'requested',$3,$4,$5,$6) RETURNING id`,
+      [scope.org, scope.branch, p.amount, body.reason, p.id, scope.member],
+    );
     const { enqueue } = await import("@/shared/server/jobs");
     await enqueue(c, scope, "refund", { refund: r!.id }, `refund:${r!.id}`);
     await audit(c, scope, scope.member, "refund.requested", r!.id, { order: orderId, amount: p.amount });

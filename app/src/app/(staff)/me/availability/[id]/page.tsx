@@ -25,7 +25,12 @@ export default async function PeriodPage({ params }: { params: Promise<{ id: str
         ← دوره‌های حضور
       </Link>
       <h1>{p ? "ویرایش دورهٔ حضور" : "دورهٔ تازه"}</h1>
-      <PeriodForm branch={scope.branch} period={p ? JSON.parse(JSON.stringify(p)) : undefined} defaultFrom={next} defaultUntil={addDays(next, 91)} />
+      <PeriodForm
+        branch={scope.branch}
+        period={p ? JSON.parse(JSON.stringify(p)) : undefined}
+        defaultFrom={next}
+        defaultUntil={addDays(next, 91)}
+      />
     </div>
   );
 }

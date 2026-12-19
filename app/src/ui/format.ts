@@ -1,4 +1,14 @@
-import { faDigits, faDay, faTime, faDuration, faHours, faHm, faDateTime, faDayShort, WEEKDAYS } from "@/shared/time/persian";
+import {
+  faDigits,
+  faDay,
+  faTime,
+  faDuration,
+  faHours,
+  faHm,
+  faDateTime,
+  faDayShort,
+  WEEKDAYS,
+} from "@/shared/time/persian";
 import { formatToman } from "@/shared/money/amount";
 
 export { faDigits, faDay, faTime, faDuration, faHours, faHm, faDateTime, faDayShort, WEEKDAYS, formatToman };

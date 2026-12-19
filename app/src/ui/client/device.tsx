@@ -32,7 +32,11 @@ export function SwRegister() {
   return (
     <div className="toast" role="status">
       نسخهٔ تازهٔ برنامه آماده است.{" "}
-      <button className="btn link" style={{ color: "#fff" }} onClick={() => waiting.postMessage({ type: "SKIP_WAITING" })}>
+      <button
+        className="btn link"
+        style={{ color: "#fff" }}
+        onClick={() => waiting.postMessage({ type: "SKIP_WAITING" })}
+      >
         به‌روزرسانی
       </button>
     </div>
@@ -47,7 +51,10 @@ export function InstallCard() {
   const [standalone, setStandalone] = useState(false);
   const [ios, setIos] = useState(false);
   useEffect(() => {
-    setStandalone(window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true);
+    setStandalone(
+      window.matchMedia("(display-mode: standalone)").matches ||
+        (navigator as { standalone?: boolean }).standalone === true,
+    );
     setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
     const on = (e: Event) => {
       e.preventDefault();
@@ -86,13 +93,19 @@ function b64ToBytes(s: string) {
 
 /** Opt-in Web Push for this device; generic notification text only. */
 export function PushToggle({ branch, vapid, existing }: { branch: string; vapid: string; existing: number }) {
-  const [state, setState] = useState<"idle" | "busy" | "on" | "denied" | "unsupported">(existing ? "on" : "idle");
+  const [state, setState] = useState<"idle" | "busy" | "on" | "denied" | "unsupported">(
+    existing ? "on" : "idle",
+  );
   useEffect(() => {
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !vapid) setState("unsupported");
     else if (Notification.permission === "denied") setState("denied");
   }, [vapid]);
   if (state === "unsupported")
-    return <p className="sub">اعلان فوری در این مرورگر یا این نسخه فعال نیست. اعلان‌ها در صفحهٔ «اعلان‌ها» نمایش داده می‌شوند.</p>;
+    return (
+      <p className="sub">
+        اعلان فوری در این مرورگر یا این نسخه فعال نیست. اعلان‌ها در صفحهٔ «اعلان‌ها» نمایش داده می‌شوند.
+      </p>
+    );
   if (state === "denied") return <p className="sub">اجازهٔ اعلان در تنظیمات مرورگر رد شده است.</p>;
   return (
     <button
@@ -104,14 +117,21 @@ export function PushToggle({ branch, vapid, existing }: { branch: string; vapid:
           const perm = await Notification.requestPermission();
           if (perm !== "granted") return setState("denied");
           const reg = await navigator.serviceWorker.ready;
-          const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(vapid) });
+          const sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: b64ToBytes(vapid),
+          });
           const j = sub.toJSON();
           let deviceId = localStorage.getItem("sarv_device");
           if (!deviceId) localStorage.setItem("sarv_device", (deviceId = crypto.randomUUID()));
           await call(
             "POST",
             `/api/v1/branches/${branch}/me/push-subscriptions`,
-            { deviceId, topics: ["schedule", "offers", "orders", "leave"], subscription: { endpoint: j.endpoint, keys: j.keys } },
+            {
+              deviceId,
+              topics: ["schedule", "offers", "orders", "leave"],
+              subscription: { endpoint: j.endpoint, keys: j.keys },
+            },
             { idem: true },
           );
           setState("on");
@@ -131,7 +151,9 @@ export function PushToggle({ branch, vapid, existing }: { branch: string; vapid:
 export function WakeLock() {
   const [on, setOn] = useState<boolean | null>(null);
   useEffect(() => {
-    const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> };
+    };
     if (!nav.wakeLock) return setOn(null);
     let lock: { release: () => Promise<void> } | undefined;
     const get = () =>
@@ -151,7 +173,9 @@ export function WakeLock() {
     };
   }, []);
   if (on === null) return null;
-  return <span className={`badge ${on ? "green" : "gray"}`}>{on ? "صفحه روشن می‌ماند" : "قفل صفحه فعال است"}</span>;
+  return (
+    <span className={`badge ${on ? "green" : "gray"}`}>{on ? "صفحه روشن می‌ماند" : "قفل صفحه فعال است"}</span>
+  );
 }
 
 export async function shareOrCopy(title: string, url: string) {

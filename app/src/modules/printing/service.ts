@@ -4,16 +4,36 @@ import { audit } from "@/shared/server/audit";
 import type { Scope } from "@/shared/server/authorize";
 import { orderView } from "@/modules/ordering/service";
 
-type Line = { qty: number; unit: number; note: string | null; snapshot: { itemName: string; variantName: string; modifiers: { name: string; price: number }[]; station: string } };
+type Line = {
+  qty: number;
+  unit: number;
+  note: string | null;
+  snapshot: {
+    itemName: string;
+    variantName: string;
+    modifiers: { name: string; price: number }[];
+    station: string;
+  };
+};
 
 /** Create a print document. Station tickets carry no prices. Reprints get a new record with increasing copy_no. */
-export async function createPrint(scope: Scope, orderId: string, body: { kind: "receipt" | "station"; station?: string }) {
+export async function createPrint(
+  scope: Scope,
+  orderId: string,
+  body: { kind: "receipt" | "station"; station?: string },
+) {
   return tx(async (c) => {
-    await one(c, `SELECT 1 FROM orders WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`, [scope.org, scope.branch, orderId]);
+    await one(c, `SELECT 1 FROM orders WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`, [
+      scope.org,
+      scope.branch,
+      orderId,
+    ]);
     const o = await orderView(scope.org, scope.branch, orderId);
     if (!o) throw notFound("سفارش");
     if (o.state === "awaiting_payment") throw conflict("سفارش پرداخت‌نشده چاپ نمی‌شود");
-    const lines = (o.lines as Line[]).filter((l) => body.kind === "receipt" || !body.station || l.snapshot.station === body.station);
+    const lines = (o.lines as Line[]).filter(
+      (l) => body.kind === "receipt" || !body.station || l.snapshot.station === body.station,
+    );
     if (!lines.length) throw conflict("برای این ایستگاه قلمی وجود ندارد");
     const station = body.kind === "station" ? (body.station ?? "all") : null;
     const n = await one<{ n: number }>(
@@ -23,10 +43,42 @@ export async function createPrint(scope: Scope, orderId: string, body: { kind: "
     );
     const payload =
       body.kind === "receipt"
-        ? { kind: "receipt", branch: o.branchName, table: o.table, number: o.number, createdAt: o.createdAt, zone: o.zone, total: o.total, payment: o.payment, refund: o.refund, state: o.state,
-            lines: lines.map((l) => ({ qty: l.qty, unit: l.unit, name: l.snapshot.itemName, variant: l.snapshot.variantName, modifiers: l.snapshot.modifiers.map((m) => m.name), note: l.note })), tracking: String(o.id).slice(0, 8) }
-        : { kind: "station", station, table: o.table, number: o.number, createdAt: o.createdAt, zone: o.zone,
-            lines: lines.map((l) => ({ qty: l.qty, name: l.snapshot.itemName, variant: l.snapshot.variantName, modifiers: l.snapshot.modifiers.map((m) => m.name), note: l.note })) };
+        ? {
+            kind: "receipt",
+            branch: o.branchName,
+            table: o.table,
+            number: o.number,
+            createdAt: o.createdAt,
+            zone: o.zone,
+            total: o.total,
+            payment: o.payment,
+            refund: o.refund,
+            state: o.state,
+            lines: lines.map((l) => ({
+              qty: l.qty,
+              unit: l.unit,
+              name: l.snapshot.itemName,
+              variant: l.snapshot.variantName,
+              modifiers: l.snapshot.modifiers.map((m) => m.name),
+              note: l.note,
+            })),
+            tracking: String(o.id).slice(0, 8),
+          }
+        : {
+            kind: "station",
+            station,
+            table: o.table,
+            number: o.number,
+            createdAt: o.createdAt,
+            zone: o.zone,
+            lines: lines.map((l) => ({
+              qty: l.qty,
+              name: l.snapshot.itemName,
+              variant: l.snapshot.variantName,
+              modifiers: l.snapshot.modifiers.map((m) => m.name),
+              note: l.note,
+            })),
+          };
     const r = await one<{ id: string }>(
       c,
       `INSERT INTO print_jobs(org,branch,kind,station,state,copy_no,payload,purchase,operator_id) VALUES($1,$2,$3,$4,'queued',$5,$6,$7,$8) RETURNING id`,
@@ -47,18 +99,36 @@ export async function getPrint(scope: Scope, id: string) {
   return p;
 }
 
-const PNEXT: Record<string, string[]> = { queued: ["opened", "failed"], opened: ["confirmed", "failed"], failed: [] , confirmed: [] };
+const PNEXT: Record<string, string[]> = {
+  queued: ["opened", "failed"],
+  opened: ["confirmed", "failed"],
+  failed: [],
+  confirmed: [],
+};
 
 /** Opening the dialog is not proof of printing; the operator confirms or reports failure. Payment/order are untouched. */
-export async function updatePrint(scope: Scope, id: string, body: { state: "opened" | "confirmed" | "failed"; failure?: string }, ifMatch?: number) {
+export async function updatePrint(
+  scope: Scope,
+  id: string,
+  body: { state: "opened" | "confirmed" | "failed"; failure?: string },
+  ifMatch?: number,
+) {
   return tx(async (c) => {
-    const p = await one<{ state: string; rev: number }>(c, `SELECT state,rev FROM print_jobs WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`, [scope.org, scope.branch, id]);
+    const p = await one<{ state: string; rev: number }>(
+      c,
+      `SELECT state,rev FROM print_jobs WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`,
+      [scope.org, scope.branch, id],
+    );
     if (!p) throw notFound("سند چاپ");
-    if (ifMatch !== undefined && ifMatch !== p.rev) throw new AppError("STALE_REVISION", "سند چاپ تغییر کرده است", { rev: p.rev });
-    if (!PNEXT[p.state].includes(body.state)) throw conflict("این تغییر وضعیت چاپ مجاز نیست", { from: p.state });
-    const r = await one<{ rev: number }>(c, `UPDATE print_jobs SET state=$4, failure=$5, rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3 RETURNING rev`, [
-      scope.org, scope.branch, id, body.state, body.failure ?? null,
-    ]);
+    if (ifMatch !== undefined && ifMatch !== p.rev)
+      throw new AppError("STALE_REVISION", "سند چاپ تغییر کرده است", { rev: p.rev });
+    if (!PNEXT[p.state].includes(body.state))
+      throw conflict("این تغییر وضعیت چاپ مجاز نیست", { from: p.state });
+    const r = await one<{ rev: number }>(
+      c,
+      `UPDATE print_jobs SET state=$4, failure=$5, rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3 RETURNING rev`,
+      [scope.org, scope.branch, id, body.state, body.failure ?? null],
+    );
     await audit(c, scope, scope.member, `print.${body.state}`, id, { failure: body.failure ?? null });
     return { id, state: body.state, rev: r!.rev };
   });

@@ -3,7 +3,17 @@
 import { ApiForm } from "@/ui/client/kit";
 import { isoToZoned, zonedToIso } from "@/ui/client/zone";
 
-export function LeaveForm({ branch, zone, start, end }: { branch: string; zone: string; start?: string; end?: string }) {
+export function LeaveForm({
+  branch,
+  zone,
+  start,
+  end,
+}: {
+  branch: string;
+  zone: string;
+  start?: string;
+  end?: string;
+}) {
   const s = start ? isoToZoned(start, zone) : null;
   const e = end ? isoToZoned(end, zone) : null;
   return (

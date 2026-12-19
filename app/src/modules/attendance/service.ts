@@ -6,9 +6,20 @@ import type { Scope } from "@/shared/server/authorize";
 import { consumeStepUp } from "@/modules/notifications/stepup";
 import { addDays, localDate, localToUtc } from "@/shared/time/zone";
 
-export const ClockBody = z.object({ action: z.enum(["in", "breakStart", "breakEnd", "out"]), requestId: z.string().uuid() });
+export const ClockBody = z.object({
+  action: z.enum(["in", "breakStart", "breakEnd", "out"]),
+  requestId: z.string().uuid(),
+});
 
-type Entry = { id: string; started: Date; ended: Date | null; state: string; slot: string | null; flags: string[]; openBreak: string | null };
+type Entry = {
+  id: string;
+  started: Date;
+  ended: Date | null;
+  state: string;
+  slot: string | null;
+  flags: string[];
+  openBreak: string | null;
+};
 
 async function openEntry(c: Parameters<typeof q>[0], scope: Scope, lock = false): Promise<Entry | undefined> {
   return one<Entry>(
@@ -23,8 +34,13 @@ async function openEntry(c: Parameters<typeof q>[0], scope: Scope, lock = false)
 /** State machine (spec §5): in → (breakStart → breakEnd)* → out. Server time only. */
 export async function clock(scope: Scope, body: z.infer<typeof ClockBody>, proof?: string | null) {
   return tx(async (c) => {
-    if (scope.policy.stepUp.clock) await consumeStepUp(c, scope, `clock.${body.action}`, body.requestId, proof);
-    await one(c, `SELECT 1 FROM members WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`, [scope.org, scope.branch, scope.member]);
+    if (scope.policy.stepUp.clock)
+      await consumeStepUp(c, scope, `clock.${body.action}`, body.requestId, proof);
+    await one(c, `SELECT 1 FROM members WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`, [
+      scope.org,
+      scope.branch,
+      scope.member,
+    ]);
     const cur = await openEntry(c, scope, true);
     const now = (await one<{ now: Date }>(c, `SELECT now() AS now`))!.now;
     let entry: string;
@@ -50,18 +66,30 @@ export async function clock(scope: Scope, body: z.infer<typeof ClockBody>, proof
       case "breakStart":
         if (!cur) throw conflict("ابتدا ورود را ثبت کنید");
         if (cur.openBreak) throw conflict("استراحت در جریان است");
-        await q(c, `INSERT INTO breaks(org,branch,started,entry) VALUES($1,$2,now(),$3)`, [scope.org, scope.branch, cur.id]);
+        await q(c, `INSERT INTO breaks(org,branch,started,entry) VALUES($1,$2,now(),$3)`, [
+          scope.org,
+          scope.branch,
+          cur.id,
+        ]);
         entry = cur.id;
         break;
       case "breakEnd":
         if (!cur?.openBreak) throw conflict("استراحت بازی وجود ندارد");
-        await q(c, `UPDATE breaks SET ended=now(), rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`, [scope.org, scope.branch, cur.openBreak]);
+        await q(c, `UPDATE breaks SET ended=now(), rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`, [
+          scope.org,
+          scope.branch,
+          cur.openBreak,
+        ]);
         entry = cur.id;
         break;
       case "out":
         if (!cur) throw conflict("ورود باز وجود ندارد");
         if (cur.openBreak) throw conflict("ابتدا پایان استراحت را ثبت کنید");
-        await q(c, `UPDATE attendance SET ended=now(), state='closed', rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`, [scope.org, scope.branch, cur.id]);
+        await q(
+          c,
+          `UPDATE attendance SET ended=now(), state='closed', rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`,
+          [scope.org, scope.branch, cur.id],
+        );
         entry = cur.id;
         break;
     }
@@ -122,7 +150,8 @@ export async function requestCorrection(scope: Scope, entryId: string, body: z.i
   const s = new Date(body.started),
     e = new Date(body.ended);
   if (!(e > s)) throw domain("پایان باید بعد از شروع باشد", { field: "ended" });
-  if (e.getTime() - s.getTime() > 20 * 3600e3) throw domain("مدت حضور بیش از ۲۰ ساعت است", { field: "ended" });
+  if (e.getTime() - s.getTime() > 20 * 3600e3)
+    throw domain("مدت حضور بیش از ۲۰ ساعت است", { field: "ended" });
   if (e.getTime() > Date.now() + 5 * 60000) throw domain("زمان آینده مجاز نیست", { field: "ended" });
   return tx(async (c) => {
     const a = await one<{ person: string; started: Date; ended: Date | null; state: string }>(
@@ -137,15 +166,39 @@ export async function requestCorrection(scope: Scope, entryId: string, body: z.i
       [scope.org, scope.branch, a.person, entryId, s, e],
     );
     if (overlap) throw domain("این بازه با رکورد دیگری تداخل دارد", { field: "started" });
-    const pending = await one(c, `SELECT 1 FROM corrections WHERE org=$1 AND branch=$2 AND entry=$3 AND state='pending'`, [scope.org, scope.branch, entryId]);
+    const pending = await one(
+      c,
+      `SELECT 1 FROM corrections WHERE org=$1 AND branch=$2 AND entry=$3 AND state='pending'`,
+      [scope.org, scope.branch, entryId],
+    );
     if (pending) throw conflict("درخواست اصلاح دیگری در انتظار بررسی است");
     const r = await one<{ id: string }>(
       c,
       `INSERT INTO corrections(org,branch,before_data,proposed,state,reason,entry,requested_by) VALUES($1,$2,$3,$4,'pending',$5,$6,$7) RETURNING id`,
-      [scope.org, scope.branch, JSON.stringify({ started: a.started, ended: a.ended }), JSON.stringify({ started: s, ended: e }), body.reason, entryId, scope.member],
+      [
+        scope.org,
+        scope.branch,
+        JSON.stringify({ started: a.started, ended: a.ended }),
+        JSON.stringify({ started: s, ended: e }),
+        body.reason,
+        entryId,
+        scope.member,
+      ],
     );
-    const managers = await q<{ id: string }>(c, `SELECT id FROM members WHERE org=$1 AND branch=$2 AND role='manager' AND active AND id<>$3`, [scope.org, scope.branch, scope.member]);
-    for (const m of managers) await notify(c, scope, m.id, "correction.requested", { title: "درخواست اصلاح کارکرد" }, `/manage/${scope.branch}/attendance`);
+    const managers = await q<{ id: string }>(
+      c,
+      `SELECT id FROM members WHERE org=$1 AND branch=$2 AND role='manager' AND active AND id<>$3`,
+      [scope.org, scope.branch, scope.member],
+    );
+    for (const m of managers)
+      await notify(
+        c,
+        scope,
+        m.id,
+        "correction.requested",
+        { title: "درخواست اصلاح کارکرد" },
+        `/manage/${scope.branch}/attendance`,
+      );
     await audit(c, scope, scope.member, "correction.requested", r!.id, {});
     return { id: r!.id, state: "pending" };
   });
@@ -164,16 +217,28 @@ export async function listCorrections(scope: Scope, state?: string) {
   );
 }
 
-export async function decideCorrection(scope: Scope, id: string, body: { approve: boolean; note?: string }, ifMatch?: number) {
+export async function decideCorrection(
+  scope: Scope,
+  id: string,
+  body: { approve: boolean; note?: string },
+  ifMatch?: number,
+) {
   return tx(async (c) => {
-    const k = await one<{ entry: string; state: string; rev: number; proposed: { started: string; ended: string }; person: string }>(
+    const k = await one<{
+      entry: string;
+      state: string;
+      rev: number;
+      proposed: { started: string; ended: string };
+      person: string;
+    }>(
       c,
       `SELECT k.entry,k.state,k.rev,k.proposed,a.person FROM corrections k JOIN attendance a ON a.org=k.org AND a.branch=k.branch AND a.id=k.entry
         WHERE k.org=$1 AND k.branch=$2 AND k.id=$3 FOR UPDATE OF k, a`,
       [scope.org, scope.branch, id],
     );
     if (!k) throw notFound("درخواست اصلاح");
-    if (ifMatch !== undefined && ifMatch !== k.rev) throw new AppError("STALE_REVISION", "درخواست تغییر کرده است", { rev: k.rev });
+    if (ifMatch !== undefined && ifMatch !== k.rev)
+      throw new AppError("STALE_REVISION", "درخواست تغییر کرده است", { rev: k.rev });
     if (k.state !== "pending") throw conflict("برای این درخواست قبلاً تصمیم گرفته شده است");
     if (body.approve) {
       const outside = await one(
@@ -194,8 +259,18 @@ export async function decideCorrection(scope: Scope, id: string, body: { approve
       `UPDATE corrections SET state=$4, reviewer=$5, decision_note=$6, decided_at=now(), rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`,
       [scope.org, scope.branch, id, body.approve ? "approved" : "rejected", scope.member, body.note ?? null],
     );
-    await notify(c, scope, k.person, "correction.decided", { title: body.approve ? "اصلاح کارکرد تأیید شد" : "اصلاح کارکرد رد شد" }, `/me/attendance`);
-    await audit(c, scope, scope.member, body.approve ? "correction.approved" : "correction.rejected", id, { entry: k.entry, proposed: k.proposed });
+    await notify(
+      c,
+      scope,
+      k.person,
+      "correction.decided",
+      { title: body.approve ? "اصلاح کارکرد تأیید شد" : "اصلاح کارکرد رد شد" },
+      `/me/attendance`,
+    );
+    await audit(c, scope, scope.member, body.approve ? "correction.approved" : "correction.rejected", id, {
+      entry: k.entry,
+      proposed: k.proposed,
+    });
     return { id, state: body.approve ? "approved" : "rejected" };
   }).catch((e) => {
     if ((e as { code?: string }).code === "23P01") throw domain("بازهٔ اصلاح‌شده با رکورد دیگری تداخل دارد");
@@ -205,11 +280,20 @@ export async function decideCorrection(scope: Scope, id: string, body: { approve
 
 export async function approveEntry(scope: Scope, id: string, ifMatch?: number) {
   return tx(async (c) => {
-    const a = await one<{ rev: number; state: string; ended: Date | null }>(c, `SELECT rev,state,ended FROM attendance WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`, [scope.org, scope.branch, id]);
+    const a = await one<{ rev: number; state: string; ended: Date | null }>(
+      c,
+      `SELECT rev,state,ended FROM attendance WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`,
+      [scope.org, scope.branch, id],
+    );
     if (!a) throw notFound("رکورد کارکرد");
-    if (ifMatch !== undefined && ifMatch !== a.rev) throw new AppError("STALE_REVISION", "رکورد تغییر کرده است", { rev: a.rev });
+    if (ifMatch !== undefined && ifMatch !== a.rev)
+      throw new AppError("STALE_REVISION", "رکورد تغییر کرده است", { rev: a.rev });
     if (!a.ended) throw domain("رکورد باز قابل تأیید نیست؛ ابتدا خروج یا اصلاح ثبت شود");
-    const pend = await one(c, `SELECT 1 FROM corrections WHERE org=$1 AND branch=$2 AND entry=$3 AND state='pending'`, [scope.org, scope.branch, id]);
+    const pend = await one(
+      c,
+      `SELECT 1 FROM corrections WHERE org=$1 AND branch=$2 AND entry=$3 AND state='pending'`,
+      [scope.org, scope.branch, id],
+    );
     if (pend) throw conflict("اصلاح در انتظار بررسی است");
     const r = await one<{ rev: number }>(
       c,
@@ -232,10 +316,24 @@ export async function flagMissingClockOut() {
   );
 }
 
-export type TimeRow = { person: string; name: string; day: string; scheduledMin: number; workedMin: number; lateMin: number; deltaMin: number; approval: "approved" | "pending" | "open" | "none" };
+export type TimeRow = {
+  person: string;
+  name: string;
+  day: string;
+  scheduledMin: number;
+  workedMin: number;
+  lateMin: number;
+  deltaMin: number;
+  approval: "approved" | "pending" | "open" | "none";
+};
 
 /** Per person and day: scheduled vs actual (net), lateness, delta and approval state. Open entries never count. */
-export async function timeReport(scope: Scope, from: string, until: string, person?: string): Promise<TimeRow[]> {
+export async function timeReport(
+  scope: Scope,
+  from: string,
+  until: string,
+  person?: string,
+): Promise<TimeRow[]> {
   const who = scope.role === "manager" ? (person ?? null) : scope.member;
   const t0 = localToUtc(from, 0, scope.zone),
     t1 = localToUtc(until, 0, scope.zone);
@@ -246,7 +344,14 @@ export async function timeReport(scope: Scope, from: string, until: string, pers
       WHERE b.org=$1 AND b.branch=$2 AND sh.local_day>=$3 AND sh.local_day<$4 AND ($5::uuid IS NULL OR b.person=$5) GROUP BY 1,2`,
     [scope.org, scope.branch, from, until, who],
   );
-  const work = await q<{ person: string; started: Date; ended: Date | null; state: string; net: number | null; late: number | null }>(
+  const work = await q<{
+    person: string;
+    started: Date;
+    ended: Date | null;
+    state: string;
+    net: number | null;
+    late: number | null;
+  }>(
     pool(),
     `SELECT a.person,a.started,a.ended,a.state, CASE WHEN a.ended IS NULL THEN NULL ELSE ${NET} END AS net,
             CASE WHEN sh.id IS NULL THEN NULL ELSE greatest(0, extract(epoch from a.started-lower(sh.span))/60)::int END AS late
@@ -256,20 +361,40 @@ export async function timeReport(scope: Scope, from: string, until: string, pers
     [scope.org, scope.branch, t0, t1, who],
   );
   const names = new Map(
-    (await q<{ id: string; name: string }>(pool(), `SELECT m.id,a.display_name AS name FROM members m JOIN accounts a ON a.id=m.account WHERE m.org=$1 AND m.branch=$2`, [scope.org, scope.branch])).map((r) => [r.id, r.name]),
+    (
+      await q<{ id: string; name: string }>(
+        pool(),
+        `SELECT m.id,a.display_name AS name FROM members m JOIN accounts a ON a.id=m.account WHERE m.org=$1 AND m.branch=$2`,
+        [scope.org, scope.branch],
+      )
+    ).map((r) => [r.id, r.name]),
   );
   const rows = new Map<string, TimeRow>();
   const get = (person: string, day: string) => {
     const k = `${person}|${day}`;
     let r = rows.get(k);
-    if (!r) rows.set(k, (r = { person, name: names.get(person) ?? "", day, scheduledMin: 0, workedMin: 0, lateMin: 0, deltaMin: 0, approval: "none" }));
+    if (!r)
+      rows.set(
+        k,
+        (r = {
+          person,
+          name: names.get(person) ?? "",
+          day,
+          scheduledMin: 0,
+          workedMin: 0,
+          lateMin: 0,
+          deltaMin: 0,
+          approval: "none",
+        }),
+      );
     return r;
   };
   for (const s of sched) get(s.person, s.day).scheduledMin += s.min;
   const sec = new Map<string, number>();
   for (const w of work) {
     const r = get(w.person, localDate(w.started, scope.zone));
-    if (w.net !== null) sec.set(`${r.person}|${r.day}`, (sec.get(`${r.person}|${r.day}`) ?? 0) + Number(w.net));
+    if (w.net !== null)
+      sec.set(`${r.person}|${r.day}`, (sec.get(`${r.person}|${r.day}`) ?? 0) + Number(w.net));
     r.lateMin += w.late ?? 0;
     const st = w.ended === null ? "open" : w.state === "approved" ? "approved" : "pending";
     const order = { none: 0, approved: 1, pending: 2, open: 3 } as const;
@@ -286,7 +411,9 @@ export function toCsv(header: string[], rows: (string | number)[][]) {
   const esc = (v: string | number) => {
     if (typeof v === "number") return String(v);
     const s = String(v);
-    return /[",\n]/.test(s) || /^[=+\-@]/.test(s) ? `"${s.replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"` : s;
+    return /[",\n]/.test(s) || /^[=+\-@]/.test(s)
+      ? `"${s.replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`
+      : s;
   };
   return "\uFEFF" + [header, ...rows].map((r) => r.map(esc).join(",")).join("\r\n") + "\r\n";
 }
@@ -295,7 +422,16 @@ export async function timeCsv(scope: Scope, from: string, until: string) {
   const rows = await timeReport(scope, from, until);
   return toCsv(
     ["branch", "person", "day", "scheduledMin", "workedMin", "lateMin", "deltaMin", "approval"],
-    rows.map((r) => [scope.branchName, r.name, r.day, r.scheduledMin, r.workedMin, r.lateMin, r.deltaMin, r.approval]),
+    rows.map((r) => [
+      scope.branchName,
+      r.name,
+      r.day,
+      r.scheduledMin,
+      r.workedMin,
+      r.lateMin,
+      r.deltaMin,
+      r.approval,
+    ]),
   );
 }
 

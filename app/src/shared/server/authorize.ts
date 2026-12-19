@@ -73,7 +73,11 @@ export async function branchScope(db: Db, account: string, branch: string): Prom
     zone: r.zone,
     slug: r.slug,
     branchName: r.name,
-    policy: { ...DEFAULT_POLICY, ...r.policy, stepUp: { ...DEFAULT_POLICY.stepUp, ...(r.policy?.stepUp ?? {}) } },
+    policy: {
+      ...DEFAULT_POLICY,
+      ...r.policy,
+      stepUp: { ...DEFAULT_POLICY.stepUp, ...(r.policy?.stepUp ?? {}) },
+    },
   };
 }
 

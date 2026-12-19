@@ -5,9 +5,23 @@ import { useEffect, useState } from "react";
 import { call, errorText } from "@/ui/client/api";
 import { GenerateButton } from "../../actions";
 
-type Job = { id: string; state: string; attempts: number; createdAt: string; runAt: string; result: { scheduleId?: string; status?: string } | null; error: string | null };
+type Job = {
+  id: string;
+  state: string;
+  attempts: number;
+  createdAt: string;
+  runAt: string;
+  result: { scheduleId?: string; status?: string } | null;
+  error: string | null;
+};
 
-const FA: Record<string, string> = { queued: "در صف", running: "در حال محاسبه", done: "تمام شد", failed: "ناموفق", dead: "متوقف شد" };
+const FA: Record<string, string> = {
+  queued: "در صف",
+  running: "در حال محاسبه",
+  done: "تمام شد",
+  failed: "ناموفق",
+  dead: "متوقف شد",
+};
 
 export function JobStatus({ branch, id, week }: { branch: string; id: string; week?: string }) {
   const [job, setJob] = useState<Job | null>(null);
@@ -43,21 +57,28 @@ export function JobStatus({ branch, id, week }: { branch: string; id: string; we
   return (
     <section className="card pad stack" aria-live="polite">
       <div className="row">
-        {job && (job.state === "queued" || job.state === "running") && <span className="spin" aria-hidden="true" />}
-        <b>{job ? FA[job.state] ?? job.state : "در حال دریافت وضعیت…"}</b>
-        {job && <span className="badge gray">تلاش {new Intl.NumberFormat("fa-IR").format(job.attempts)}</span>}
+        {job && (job.state === "queued" || job.state === "running") && (
+          <span className="spin" aria-hidden="true" />
+        )}
+        <b>{job ? (FA[job.state] ?? job.state) : "در حال دریافت وضعیت…"}</b>
+        {job && (
+          <span className="badge gray">تلاش {new Intl.NumberFormat("fa-IR").format(job.attempts)}</span>
+        )}
       </div>
       <small className="sub">از شروع پیگیری: {new Intl.NumberFormat("fa-IR").format(secs)} ثانیه</small>
       {err && <p className="banner err">{err}</p>}
       {stalled && week && <GenerateButton branch={branch} week={week} label="اجرای دوباره" />}
       {stalled && (
         <p className="banner warn">
-          محاسبه بیش از انتظار طول کشیده است. این به معنی کمبود قطعی نیست؛ اگر پردازشگر پس‌زمینه در حال اجرا نیست، آن را اجرا کنید یا دوباره تلاش کنید.
+          محاسبه بیش از انتظار طول کشیده است. این به معنی کمبود قطعی نیست؛ اگر پردازشگر پس‌زمینه در حال اجرا
+          نیست، آن را اجرا کنید یا دوباره تلاش کنید.
         </p>
       )}
       {job && (job.state === "failed" || job.state === "dead") && (
         <>
-          <p className="banner err">{job.error ?? "محاسبه کامل نشد."} این نتیجه کمبود قطعی هفته را اعلام نمی‌کند.</p>
+          <p className="banner err">
+            {job.error ?? "محاسبه کامل نشد."} این نتیجه کمبود قطعی هفته را اعلام نمی‌کند.
+          </p>
           {week && <GenerateButton branch={branch} week={week} label="اجرای دوباره" />}
         </>
       )}

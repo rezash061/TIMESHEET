@@ -17,7 +17,11 @@ export default async function GuestMenu({ params }: { params: Promise<{ slug: st
   const g = await currentGuest();
   let table: string | null = null;
   if (g && !g.expired) {
-    const t = await one<{ label: string; slug: string }>(pool(), `SELECT t.label,b.slug FROM cafe_tables t JOIN branches b ON b.org=t.org AND b.id=t.branch WHERE t.org=$1 AND t.branch=$2 AND t.id=$3`, [g.org, g.branch, g.desk]);
+    const t = await one<{ label: string; slug: string }>(
+      pool(),
+      `SELECT t.label,b.slug FROM cafe_tables t JOIN branches b ON b.org=t.org AND b.id=t.branch WHERE t.org=$1 AND t.branch=$2 AND t.id=$3`,
+      [g.org, g.branch, g.desk],
+    );
     if (t?.slug === slug) table = t.label;
   }
   return <MenuView slug={slug} menu={menu} table={table} />;

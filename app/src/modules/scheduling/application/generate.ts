@@ -38,7 +38,8 @@ export async function requestGenerate(
             WHERE sl.org=$1 AND sl.branch=$2 AND sh.schedule=$3 AND sl.id = ANY($4::uuid[]) AND sl.person IS NOT NULL`,
           [scope.org, scope.branch, body.base, body.lockedSlots],
         );
-        if (ok.length !== new Set(body.lockedSlots).size) throw new AppError("LOCK_CONFLICT", "قفل فقط روی جایگاه پرشدهٔ نسخهٔ مبنا مجاز است");
+        if (ok.length !== new Set(body.lockedSlots).size)
+          throw new AppError("LOCK_CONFLICT", "قفل فقط روی جایگاه پرشدهٔ نسخهٔ مبنا مجاز است");
       }
     } else if (body.lockedSlots?.length) throw new AppError("LOCK_CONFLICT", "قفل بدون نسخهٔ مبنا مجاز نیست");
     const id = await enqueue(
@@ -72,13 +73,24 @@ export function diagnose(n: NormalizeOutput, plan: Plan) {
 export async function saveDraft(
   c: PoolClient,
   s: BranchCtx,
-  args: { weekId: string; firstDay: string; inputRev: number; weekRev: number; base: string | null; createdBy: string | null; n: NormalizeOutput; plan: Plan; result: Partial<SolveResult>; locks: Set<string> },
+  args: {
+    weekId: string;
+    firstDay: string;
+    inputRev: number;
+    weekRev: number;
+    base: string | null;
+    createdBy: string | null;
+    n: NormalizeOutput;
+    plan: Plan;
+    result: Partial<SolveResult>;
+    locks: Set<string>;
+  },
 ) {
-  const v = await one<{ v: number }>(c, `SELECT coalesce(max(version),0)+1 AS v FROM schedules WHERE org=$1 AND branch=$2 AND week=$3`, [
-    s.org,
-    s.branch,
-    args.weekId,
-  ]);
+  const v = await one<{ v: number }>(
+    c,
+    `SELECT coalesce(max(version),0)+1 AS v FROM schedules WHERE org=$1 AND branch=$2 AND week=$3`,
+    [s.org, s.branch, args.weekId],
+  );
   const snapshot = {
     algorithm: ALGORITHM_VERSION,
     zone: s.zone,
@@ -97,8 +109,19 @@ export async function saveDraft(
     c,
     `INSERT INTO schedules(org,branch,state,version,input_rev,base_rev,score,status,snapshot,week,base,created_by)
      VALUES($1,$2,'draft',$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-    [s.org, s.branch, v!.v, args.inputRev, args.weekRev, JSON.stringify(args.result.score ?? null), args.result.status ?? "manual",
-     JSON.stringify(snapshot), args.weekId, args.base, args.createdBy],
+    [
+      s.org,
+      s.branch,
+      v!.v,
+      args.inputRev,
+      args.weekRev,
+      JSON.stringify(args.result.score ?? null),
+      args.result.status ?? "manual",
+      JSON.stringify(snapshot),
+      args.weekId,
+      args.base,
+      args.createdBy,
+    ],
   ))!;
   const diag = diagnose(args.n, args.plan);
   const slotsBy = new Map(args.n.slots.map((x) => [x.id, x]));
@@ -108,7 +131,20 @@ export async function saveDraft(
       c,
       `INSERT INTO shifts(org,branch,origin,local_day,span,break_min,label,extra,hard,schedule,template)
        VALUES($1,$2,$3,$4,tstzrange($5,$6),$7,$8,$9,$10,$11,$12) RETURNING id`,
-      [s.org, s.branch, sh.origin, sh.day, sh.start, sh.end, sh.breakMin, sh.label, sh.extra, hard, sch.id, sh.template],
+      [
+        s.org,
+        s.branch,
+        sh.origin,
+        sh.day,
+        sh.start,
+        sh.end,
+        sh.breakMin,
+        sh.label,
+        sh.extra,
+        hard,
+        sch.id,
+        sh.template,
+      ],
     ))!;
     for (const [key, meta] of args.n.slotMeta) {
       if (meta.origin !== sh.origin) continue;
@@ -116,7 +152,16 @@ export async function saveDraft(
       await q(
         c,
         `INSERT INTO slots(org,branch,ordinal,locked,diagnosis,shift,skill,person) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
-        [s.org, s.branch, meta.ordinal, args.locks.has(key) && !!person, diag[key] ? JSON.stringify(diag[key]) : null, row.id, meta.skill, person],
+        [
+          s.org,
+          s.branch,
+          meta.ordinal,
+          args.locks.has(key) && !!person,
+          diag[key] ? JSON.stringify(diag[key]) : null,
+          row.id,
+          meta.skill,
+          person,
+        ],
       );
       void slotsBy;
     }
@@ -126,13 +171,26 @@ export async function saveDraft(
 
 async function runGenerate(job: JobRow) {
   const p = job.payload as { week: string; base: string | null; lockedSlots: string[]; member: string };
-  const br = await one<{ zone: string; policy: Partial<BranchPolicy> }>(pool(), `SELECT zone,policy FROM branches WHERE org=$1 AND id=$2`, [job.org, job.branch]);
+  const br = await one<{ zone: string; policy: Partial<BranchPolicy> }>(
+    pool(),
+    `SELECT zone,policy FROM branches WHERE org=$1 AND id=$2`,
+    [job.org, job.branch],
+  );
   if (!br) throw permanentError("branch missing");
-  const s: BranchCtx = { org: job.org, branch: job.branch, zone: br.zone, policy: { ...DEFAULT_POLICY, ...br.policy } };
+  const s: BranchCtx = {
+    org: job.org,
+    branch: job.branch,
+    zone: br.zone,
+    policy: { ...DEFAULT_POLICY, ...br.policy },
+  };
 
   // 1. consistent snapshot in a short transaction
-  const snap = await tx(async (c) => loadWeekInput(c, s, p.week, { baseSchedule: p.base, lockedSlots: p.lockedSlots }), { isolation: "repeatable read" }).catch((e) => {
-    if ((e as { code?: string }).code === "LOCK_CONFLICT") throw permanentError("LOCK_CONFLICT", { code: "LOCK_CONFLICT", message: (e as Error).message });
+  const snap = await tx(
+    async (c) => loadWeekInput(c, s, p.week, { baseSchedule: p.base, lockedSlots: p.lockedSlots }),
+    { isolation: "repeatable read" },
+  ).catch((e) => {
+    if ((e as { code?: string }).code === "LOCK_CONFLICT")
+      throw permanentError("LOCK_CONFLICT", { code: "LOCK_CONFLICT", message: (e as Error).message });
     throw e;
   });
   let n: NormalizeOutput;
@@ -144,10 +202,17 @@ async function runGenerate(job: JobRow) {
   // 2. solve outside of any transaction
   let result: SolveResult;
   try {
-    result = await solveWeek(n.people, n.slots, { mip: mip(), timeLimitSec: Number(process.env.SOLVER_TIME_LIMIT_SEC ?? 20) });
+    result = await solveWeek(n.people, n.slots, {
+      mip: mip(),
+      timeLimitSec: Number(process.env.SOLVER_TIME_LIMIT_SEC ?? 20),
+    });
   } catch (e) {
     if ((e as { code?: string }).code === "LOCK_CONFLICT")
-      throw permanentError("LOCK_CONFLICT", { code: "LOCK_CONFLICT", slot: (e as { slot?: string }).slot, message: "قفل با قیود سازگار نیست" });
+      throw permanentError("LOCK_CONFLICT", {
+        code: "LOCK_CONFLICT",
+        slot: (e as { slot?: string }).slot,
+        message: "قفل با قیود سازگار نیست",
+      });
     throw e;
   }
   if (!result.plan) {
@@ -155,20 +220,44 @@ async function runGenerate(job: JobRow) {
     return { status: result.status, score: null, nodes: result.nodes, engine: result.engine, ms: result.ms };
   }
   const check = validatePlan(n.people, n.slots, result.plan);
-  if (!check.ok) throw permanentError("VALIDATION_FAILED", { code: "VALIDATION_FAILED", violations: check.violations });
+  if (!check.ok)
+    throw permanentError("VALIDATION_FAILED", { code: "VALIDATION_FAILED", violations: check.violations });
 
   // 3. save only if the input did not change while solving
   const saved = await tx(async (c) => {
-    const cur = await one<{ input_rev: number }>(c, `SELECT input_rev FROM branches WHERE org=$1 AND id=$2 FOR SHARE`, [s.org, s.branch]);
+    const cur = await one<{ input_rev: number }>(
+      c,
+      `SELECT input_rev FROM branches WHERE org=$1 AND id=$2 FOR SHARE`,
+      [s.org, s.branch],
+    );
     if (cur!.input_rev !== snap.inputRev) throw new Error("STALE_INPUT"); // transient: retried with a fresh snapshot
     const out = await saveDraft(c, s, {
-      weekId: snap.week.id, firstDay: p.week, inputRev: snap.inputRev, weekRev: snap.week.rev, base: p.base, createdBy: p.member,
-      n, plan: result.plan!, result, locks: new Set((snap.input.locks ?? []).map((l) => l.key)),
+      weekId: snap.week.id,
+      firstDay: p.week,
+      inputRev: snap.inputRev,
+      weekRev: snap.week.rev,
+      base: p.base,
+      createdBy: p.member,
+      n,
+      plan: result.plan!,
+      result,
+      locks: new Set((snap.input.locks ?? []).map((l) => l.key)),
     });
-    await audit(c, s, p.member, "schedule.generated", out.scheduleId, { status: result.status, score: result.score });
+    await audit(c, s, p.member, "schedule.generated", out.scheduleId, {
+      status: result.status,
+      score: result.score,
+    });
     return out;
   });
-  return { scheduleId: saved.scheduleId, version: saved.version, status: result.status, score: result.score, nodes: result.nodes, engine: result.engine, ms: result.ms };
+  return {
+    scheduleId: saved.scheduleId,
+    version: saved.version,
+    status: result.status,
+    score: result.score,
+    nodes: result.nodes,
+    engine: result.engine,
+    ms: result.ms,
+  };
 }
 
 registerJob("generate", runGenerate);

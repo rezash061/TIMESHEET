@@ -18,14 +18,20 @@ export default async function SandboxGateway({ params }: { params: Promise<{ ref
     <div className="stack" style={{ paddingTop: 24 }}>
       <section className="card pad stack" style={{ borderTop: "6px solid #3b2f00" }}>
         <h1>درگاه پرداخت آزمایشی</h1>
-        <p className="banner warn">این صفحه شبیه‌ساز درگاه است. کارت واقعی نخواهید و هیچ پولی جابه‌جا نمی‌شود.</p>
+        <p className="banner warn">
+          این صفحه شبیه‌ساز درگاه است. کارت واقعی نخواهید و هیچ پولی جابه‌جا نمی‌شود.
+        </p>
         <div className="between">
           <span>
             {t.branch} · سفارش #{faDigits(t.number ?? 0)}
           </span>
           <b>{toman(t.amount)}</b>
         </div>
-        {t.status === "created" || t.status === "pending" ? <Decide ref_={ref} /> : <p className="sub">این تراکنش نهایی شده است ({t.status}).</p>}
+        {t.status === "created" || t.status === "pending" ? (
+          <Decide ref_={ref} />
+        ) : (
+          <p className="sub">این تراکنش نهایی شده است ({t.status}).</p>
+        )}
       </section>
     </div>
   );

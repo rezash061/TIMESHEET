@@ -6,8 +6,18 @@ import { AppError } from "@/shared/server/errors";
  * Fresh verification proofs are bound to account membership, branch, intent (action) and request id; they are
  * short-lived and single-use. Missing/invalid proof → nothing is recorded.
  */
-export async function consumeStepUp(c: Db, s: { org: string; branch: string; member: string }, action: string, requestId: string, proof?: string | null) {
-  if (!proof) throw new AppError("STEP_UP_REQUIRED", "این عملیات به تأیید تازه با دستگاه یا ورود مجدد نیاز دارد", { action, requestId });
+export async function consumeStepUp(
+  c: Db,
+  s: { org: string; branch: string; member: string },
+  action: string,
+  requestId: string,
+  proof?: string | null,
+) {
+  if (!proof)
+    throw new AppError("STEP_UP_REQUIRED", "این عملیات به تأیید تازه با دستگاه یا ورود مجدد نیاز دارد", {
+      action,
+      requestId,
+    });
   const r = await one(
     c,
     `UPDATE step_up_proofs SET used_at=now(), rev=rev+1

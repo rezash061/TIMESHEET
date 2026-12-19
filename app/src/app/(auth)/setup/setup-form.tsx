@@ -30,16 +30,39 @@ export function SetupForm() {
     >
       <div className="field">
         <label htmlFor="name">نام مجموعه</label>
-        <input id="name" name="name" className="input" required minLength={2} maxLength={80} placeholder="مثلاً کافه سرو" />
+        <input
+          id="name"
+          name="name"
+          className="input"
+          required
+          minLength={2}
+          maxLength={80}
+          placeholder="مثلاً کافه سرو"
+        />
       </div>
       <div className="grid2">
         <div className="field">
           <label htmlFor="branchName">نام شعبه</label>
-          <input id="branchName" name="branchName" className="input" required minLength={2} defaultValue="شعبهٔ مرکزی" />
+          <input
+            id="branchName"
+            name="branchName"
+            className="input"
+            required
+            minLength={2}
+            defaultValue="شعبهٔ مرکزی"
+          />
         </div>
         <div className="field">
           <label htmlFor="slug">شناسهٔ نشانی</label>
-          <input id="slug" name="slug" className="input" dir="ltr" required pattern="[a-z0-9][a-z0-9-]{2,40}" placeholder="my-cafe" />
+          <input
+            id="slug"
+            name="slug"
+            className="input"
+            dir="ltr"
+            required
+            pattern="[a-z0-9][a-z0-9-]{2,40}"
+            placeholder="my-cafe"
+          />
           <small className="hint">در نشانی منوی مشتری استفاده می‌شود؛ حروف کوچک لاتین، عدد و خط تیره.</small>
         </div>
       </div>
@@ -67,7 +90,11 @@ export function SetupForm() {
         <div className="wrap mt">
           {WEEKDAYS.map((d, i) => (
             <label key={d} className="check">
-              <input type="checkbox" checked={days[i]} onChange={(e) => setDays(days.map((v, j) => (j === i ? e.target.checked : v)))} />
+              <input
+                type="checkbox"
+                checked={days[i]}
+                onChange={(e) => setDays(days.map((v, j) => (j === i ? e.target.checked : v)))}
+              />
               {d}
             </label>
           ))}

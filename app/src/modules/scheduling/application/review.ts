@@ -9,11 +9,18 @@ import { REASON_FA, type Reason } from "../domain/types";
 import { scorePlan } from "../domain/objective";
 
 /** Manual draft edit with independent validation. Drafts never touch bookings. */
-export async function patchSlot(scope: Scope, scheduleId: string, slotId: string, body: { person: string | null; locked: boolean }, ifMatch?: number) {
+export async function patchSlot(
+  scope: Scope,
+  scheduleId: string,
+  slotId: string,
+  body: { person: string | null; locked: boolean },
+  ifMatch?: number,
+) {
   return tx(async (c) => {
     const sc = await getSchedule(c, scope, scheduleId, true);
     if (sc.state !== "draft") throw conflict("فقط پیش‌نویس قابل ویرایش است");
-    if (ifMatch !== undefined && ifMatch !== sc.rev) throw new AppError("STALE_REVISION", "پیش‌نویس تغییر کرده است", { rev: sc.rev });
+    if (ifMatch !== undefined && ifMatch !== sc.rev)
+      throw new AppError("STALE_REVISION", "پیش‌نویس تغییر کرده است", { rev: sc.rev });
     if (body.locked && !body.person) throw new AppError("LOCK_CONFLICT", "قفل بدون فرد مجاز نیست");
     const ctx = await liveContext(c, scope, sc);
     const slot = ctx.slots.find((x) => x.id === slotId);
@@ -23,19 +30,29 @@ export async function patchSlot(scope: Scope, scheduleId: string, slotId: string
       const p = ctx.people.find((x) => x.id === body.person);
       if (!p) throw domain("این فرد عضو فعال شعبه نیست");
       const rs = reasonsInPlan(p, { ...slot, lock: undefined }, ctx.slots, plan);
-      if (rs.length) throw domain("این انتخاب با قیود قطعی سازگار نیست", { reasons: rs.map((r) => ({ code: r, text: REASON_FA[r as Reason] })) });
+      if (rs.length)
+        throw domain("این انتخاب با قیود قطعی سازگار نیست", {
+          reasons: rs.map((r) => ({ code: r, text: REASON_FA[r as Reason] })),
+        });
     }
     const before = ctx.plan[slotId];
-    await q(c, `UPDATE slots SET person=$4, locked=$5, rev=rev+1, diagnosis=NULL WHERE org=$1 AND branch=$2 AND id=$3`, [
-      scope.org, scope.branch, slotId, body.person, body.locked,
-    ]);
+    await q(
+      c,
+      `UPDATE slots SET person=$4, locked=$5, rev=rev+1, diagnosis=NULL WHERE org=$1 AND branch=$2 AND id=$3`,
+      [scope.org, scope.branch, slotId, body.person, body.locked],
+    );
     const score = scorePlan(ctx.people, ctx.slots, plan);
     const r = await one<{ rev: number }>(
       c,
       `UPDATE schedules SET rev=rev+1, score=$4, status='manual' WHERE org=$1 AND branch=$2 AND id=$3 RETURNING rev`,
       [scope.org, scope.branch, scheduleId, JSON.stringify(score)],
     );
-    await audit(c, scope, scope.member, "schedule.slot.edited", slotId, { schedule: scheduleId, before, after: body.person, locked: body.locked });
+    await audit(c, scope, scope.member, "schedule.slot.edited", slotId, {
+      schedule: scheduleId,
+      before,
+      after: body.person,
+      locked: body.locked,
+    });
     return { rev: r!.rev, slot: { id: slotId, person: body.person, locked: body.locked }, score };
   });
 }
@@ -45,10 +62,16 @@ export async function publishReview(scope: Scope, scheduleId: string) {
     const sc = await getSchedule(c, scope, scheduleId);
     const ctx = await liveContext(c, scope, sc);
     const check = validatePlan(ctx.people, ctx.slots, ctx.plan);
-    const cur = await one<{ id: string }>(c, `SELECT id FROM schedules WHERE org=$1 AND branch=$2 AND week=$3 AND state='published'`, [
-      scope.org, scope.branch, sc.week,
+    const cur = await one<{ id: string }>(
+      c,
+      `SELECT id FROM schedules WHERE org=$1 AND branch=$2 AND week=$3 AND state='published'`,
+      [scope.org, scope.branch, sc.week],
+    );
+    const week = await one<{ rev: number }>(c, `SELECT rev FROM weeks WHERE org=$1 AND branch=$2 AND id=$3`, [
+      scope.org,
+      scope.branch,
+      sc.week,
     ]);
-    const week = await one<{ rev: number }>(c, `SELECT rev FROM weeks WHERE org=$1 AND branch=$2 AND id=$3`, [scope.org, scope.branch, sc.week]);
     let changes: { key: string; before: string | null; after: string | null }[] = [];
     if (cur && cur.id !== sc.id) {
       const old = await q<{ key: string; person: string | null }>(
@@ -60,9 +83,20 @@ export async function publishReview(scope: Scope, scheduleId: string) {
       const oldBy = new Map(old.map((o) => [o.key, o.person]));
       const newBy = new Map(ctx.rows.map((r) => [r.key, r.person]));
       const keys = new Set([...oldBy.keys(), ...newBy.keys()]);
-      changes = [...keys].filter((k) => (oldBy.get(k) ?? null) !== (newBy.get(k) ?? null)).map((k) => ({ key: k, before: oldBy.get(k) ?? null, after: newBy.get(k) ?? null }));
+      changes = [...keys]
+        .filter((k) => (oldBy.get(k) ?? null) !== (newBy.get(k) ?? null))
+        .map((k) => ({ key: k, before: oldBy.get(k) ?? null, after: newBy.get(k) ?? null }));
     }
-    const gaps = ctx.rows.filter((r) => !r.person).map((r) => ({ slot: r.id, day: r.local_day, label: r.label, skill: r.skill, start: r.start, end: r.end }));
+    const gaps = ctx.rows
+      .filter((r) => !r.person)
+      .map((r) => ({
+        slot: r.id,
+        day: r.local_day,
+        label: r.label,
+        skill: r.skill,
+        start: r.start,
+        end: r.end,
+      }));
     return {
       schedule: { id: sc.id, version: sc.version, rev: sc.rev, state: sc.state },
       current: cur?.id ?? null,
@@ -79,34 +113,62 @@ export async function publishReview(scope: Scope, scheduleId: string) {
 /**
  * Atomic publication with conflict revalidation (spec §4.4). Locks branch → week → schedule in a fixed order.
  */
-export async function publish(scope: Scope, scheduleId: string, body: { allowGaps: boolean }, ifMatch?: number) {
+export async function publish(
+  scope: Scope,
+  scheduleId: string,
+  body: { allowGaps: boolean },
+  ifMatch?: number,
+) {
   return tx(async (c) => {
     await one(c, `SELECT 1 FROM branches WHERE org=$1 AND id=$2 FOR UPDATE`, [scope.org, scope.branch]);
     const pre = await getSchedule(c, scope, scheduleId);
-    const week = (await one<{ id: string; rev: number }>(c, `SELECT id,rev FROM weeks WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`, [
-      scope.org, scope.branch, pre.week,
-    ]))!;
+    const week = (await one<{ id: string; rev: number }>(
+      c,
+      `SELECT id,rev FROM weeks WHERE org=$1 AND branch=$2 AND id=$3 FOR UPDATE`,
+      [scope.org, scope.branch, pre.week],
+    ))!;
     const sc = await getSchedule(c, scope, scheduleId, true);
     if (sc.state !== "draft") throw conflict("این نسخه قبلاً منتشر یا بایگانی شده است");
-    if (ifMatch !== undefined && ifMatch !== sc.rev) throw new AppError("STALE_REVISION", "پیش‌نویس تغییر کرده است", { rev: sc.rev });
+    if (ifMatch !== undefined && ifMatch !== sc.rev)
+      throw new AppError("STALE_REVISION", "پیش‌نویس تغییر کرده است", { rev: sc.rev });
     if (week.rev !== sc.base_rev)
-      throw new AppError("STALE_INPUT", "از زمان ساخت این پیش‌نویس، نسخهٔ دیگری منتشر شده است؛ دوباره بسازید یا بازبینی کنید");
+      throw new AppError(
+        "STALE_INPUT",
+        "از زمان ساخت این پیش‌نویس، نسخهٔ دیگری منتشر شده است؛ دوباره بسازید یا بازبینی کنید",
+      );
     const ctx = await liveContext(c, scope, sc);
     const check = validatePlan(ctx.people, ctx.slots, ctx.plan);
     if (!check.ok)
-      throw new AppError(sc.input_rev !== ctx.inputRev ? "STALE_INPUT" : "LOCK_CONFLICT", "برنامه با داده‌های فعلی سازگار نیست", {
-        violations: check.violations.map((v) => ({ ...v, text: REASON_FA[v.reason as Reason] ?? v.reason })),
-      });
+      throw new AppError(
+        sc.input_rev !== ctx.inputRev ? "STALE_INPUT" : "LOCK_CONFLICT",
+        "برنامه با داده‌های فعلی سازگار نیست",
+        {
+          violations: check.violations.map((v) => ({
+            ...v,
+            text: REASON_FA[v.reason as Reason] ?? v.reason,
+          })),
+        },
+      );
     const gaps = ctx.rows.filter((r) => !r.person);
     if (gaps.length && !body.allowGaps)
-      throw new AppError("GAP_CONFIRMATION_REQUIRED", "انتشار با جایگاه خالی به تأیید صریح نیاز دارد", { gaps: gaps.map((g) => g.id) });
+      throw new AppError("GAP_CONFIRMATION_REQUIRED", "انتشار با جایگاه خالی به تأیید صریح نیاز دارد", {
+        gaps: gaps.map((g) => g.id),
+      });
 
-    const cur = await one<{ id: string }>(c, `SELECT id FROM schedules WHERE org=$1 AND branch=$2 AND week=$3 AND state='published' FOR UPDATE`, [
-      scope.org, scope.branch, sc.week,
-    ]);
+    const cur = await one<{ id: string }>(
+      c,
+      `SELECT id FROM schedules WHERE org=$1 AND branch=$2 AND week=$3 AND state='published' FOR UPDATE`,
+      [scope.org, scope.branch, sc.week],
+    );
     const affected = new Set<string>();
     if (cur) {
-      const old = await q<{ key: string; person: string | null; started: boolean; worked: boolean; id: string }>(
+      const old = await q<{
+        key: string;
+        person: string | null;
+        started: boolean;
+        worked: boolean;
+        id: string;
+      }>(
         c,
         `SELECT sl.id, sh.origin||'|'||sl.skill||'|'||sl.ordinal AS key, sl.person, lower(sh.span)<=now() AS started,
                 EXISTS(SELECT 1 FROM attendance a WHERE a.org=sl.org AND a.branch=sl.branch AND a.slot=sl.id) AS worked
@@ -116,12 +178,16 @@ export async function publish(scope: Scope, scheduleId: string, body: { allowGap
       );
       const newBy = new Map(ctx.rows.map((r) => [r.key, r.person]));
       const broken = old.filter((o) => (o.started || o.worked) && (newBy.get(o.key) ?? null) !== o.person);
-      if (broken.length) throw conflict("شیفت‌های شروع‌شده یا دارای کارکرد نباید تغییر کنند", { slots: broken.map((b) => b.id) });
-      for (const o of old) if ((newBy.get(o.key) ?? null) !== o.person) {
-        if (o.person) affected.add(o.person);
-        const n = newBy.get(o.key);
-        if (n) affected.add(n);
-      }
+      if (broken.length)
+        throw conflict("شیفت‌های شروع‌شده یا دارای کارکرد نباید تغییر کنند", {
+          slots: broken.map((b) => b.id),
+        });
+      for (const o of old)
+        if ((newBy.get(o.key) ?? null) !== o.person) {
+          if (o.person) affected.add(o.person);
+          const n = newBy.get(o.key);
+          if (n) affected.add(n);
+        }
       await q(
         c,
         `DELETE FROM bookings b USING slots sl, shifts sh WHERE b.org=sl.org AND b.branch=sl.branch AND b.slot=sl.id
@@ -135,13 +201,19 @@ export async function publish(scope: Scope, scheduleId: string, body: { allowGap
             AND sh.schedule=$3 AND o.state='pending' AND o.org=$1 AND o.branch=$2`,
         [scope.org, scope.branch, cur.id],
       );
-      await q(c, `UPDATE schedules SET state='archived', rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`, [scope.org, scope.branch, cur.id]);
+      await q(c, `UPDATE schedules SET state='archived', rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`, [
+        scope.org,
+        scope.branch,
+        cur.id,
+      ]);
     } else {
       for (const r of ctx.rows) if (r.person) affected.add(r.person);
     }
-    await q(c, `UPDATE schedules SET state='published', published_at=now(), rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`, [
-      scope.org, scope.branch, sc.id,
-    ]);
+    await q(
+      c,
+      `UPDATE schedules SET state='published', published_at=now(), rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3`,
+      [scope.org, scope.branch, sc.id],
+    );
     // bookings: raw span + blocking span extended by the person's mandatory rest; EXCLUDE rejects any final race
     await q(
       c,
@@ -152,10 +224,26 @@ export async function publish(scope: Scope, scheduleId: string, body: { allowGap
         WHERE sh.org=$1 AND sh.branch=$2 AND sh.schedule=$3 AND sl.person IS NOT NULL`,
       [scope.org, scope.branch, sc.id],
     );
-    const w = await one<{ rev: number }>(c, `UPDATE weeks SET rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3 RETURNING rev`, [scope.org, scope.branch, sc.week]);
+    const w = await one<{ rev: number }>(
+      c,
+      `UPDATE weeks SET rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3 RETURNING rev`,
+      [scope.org, scope.branch, sc.week],
+    );
     for (const person of affected)
-      await notify(c, scope, person, "schedule.published", { title: "برنامهٔ هفته منتشر شد", text: "شیفت‌های شما به‌روزرسانی شد" }, "/me/shifts");
-    await audit(c, scope, scope.member, "schedule.published", sc.id, { previous: cur?.id ?? null, gaps: gaps.length, weekRev: w!.rev, affected: affected.size });
+      await notify(
+        c,
+        scope,
+        person,
+        "schedule.published",
+        { title: "برنامهٔ هفته منتشر شد", text: "شیفت‌های شما به‌روزرسانی شد" },
+        "/me/shifts",
+      );
+    await audit(c, scope, scope.member, "schedule.published", sc.id, {
+      previous: cur?.id ?? null,
+      gaps: gaps.length,
+      weekRev: w!.rev,
+      affected: affected.size,
+    });
     return { id: sc.id, state: "published", weekRev: w!.rev, gaps: gaps.length, notified: affected.size };
   });
 }
@@ -215,9 +303,29 @@ export async function candidates(scope: Scope, slotId: string) {
         current: ctx.plan[slotId] === p.id,
       };
     });
-    list.sort((x, y) => Number(y.eligible) - Number(x.eligible) || cmp(x.rank, y.rank) || x.person.localeCompare(y.person, "en"));
+    list.sort(
+      (x, y) =>
+        Number(y.eligible) - Number(x.eligible) ||
+        cmp(x.rank, y.rank) ||
+        x.person.localeCompare(y.person, "en"),
+    );
     const r = ctx.rows.find((x) => x.id === slotId)!;
-    return { slot: { id: slotId, schedule: sc.id, scheduleState: sc.state, skill: r.skill, start: r.start, end: r.end, label: r.label, day: r.local_day, person: r.person, locked: r.locked, hard: slot.hard }, candidates: list };
+    return {
+      slot: {
+        id: slotId,
+        schedule: sc.id,
+        scheduleState: sc.state,
+        skill: r.skill,
+        start: r.start,
+        end: r.end,
+        label: r.label,
+        day: r.local_day,
+        person: r.person,
+        locked: r.locked,
+        hard: slot.hard,
+      },
+      candidates: list,
+    };
   });
 }
 

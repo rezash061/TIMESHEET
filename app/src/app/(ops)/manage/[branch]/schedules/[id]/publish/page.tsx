@@ -15,18 +15,35 @@ export default async function Publish({ params }: { params: Promise<{ branch: st
   const { scope } = await pageScope(branch, "manager");
   const r = await load(publishReview(scope, id));
   const names = new Map(
-    (await q<{ id: string; name: string }>(pool(), `SELECT m.id,a.display_name AS name FROM members m JOIN accounts a ON a.id=m.account WHERE m.org=$1 AND m.branch=$2`, [scope.org, scope.branch])).map((x) => [x.id, x.name]),
+    (
+      await q<{ id: string; name: string }>(
+        pool(),
+        `SELECT m.id,a.display_name AS name FROM members m JOIN accounts a ON a.id=m.account WHERE m.org=$1 AND m.branch=$2`,
+        [scope.org, scope.branch],
+      )
+    ).map((x) => [x.id, x.name]),
   );
   const base = `/manage/${branch}/schedules/${id}`;
   return (
     <>
       <div className="title">
         <h1>بازبینی انتشار</h1>
-        <p>نسخهٔ {faDigits(r.schedule.version)} · {r.current ? "جایگزین نسخهٔ منتشرشدهٔ فعلی" : "اولین انتشار این هفته"}</p>
+        <p>
+          نسخهٔ {faDigits(r.schedule.version)} ·{" "}
+          {r.current ? "جایگزین نسخهٔ منتشرشدهٔ فعلی" : "اولین انتشار این هفته"}
+        </p>
       </div>
       {r.schedule.state !== "draft" && <p className="banner warn">این نسخه دیگر پیش‌نویس نیست.</p>}
-      {r.staleWeek && <p className="banner err">از زمان ساخت این پیش‌نویس، نسخهٔ دیگری منتشر شده است. پیش‌نویس تازه بسازید.</p>}
-      {r.staleInput && <p className="banner warn">داده‌های ورودی تغییر کرده‌اند؛ انتشار با داده‌های فعلی دوباره اعتبارسنجی می‌شود.</p>}
+      {r.staleWeek && (
+        <p className="banner err">
+          از زمان ساخت این پیش‌نویس، نسخهٔ دیگری منتشر شده است. پیش‌نویس تازه بسازید.
+        </p>
+      )}
+      {r.staleInput && (
+        <p className="banner warn">
+          داده‌های ورودی تغییر کرده‌اند؛ انتشار با داده‌های فعلی دوباره اعتبارسنجی می‌شود.
+        </p>
+      )}
       <div className="cols">
         <section className="card pad stack">
           <div className="summary" style={{ padding: 0, border: 0 }}>
@@ -36,7 +53,9 @@ export default async function Publish({ params }: { params: Promise<{ branch: st
             <span>
               <strong>{faDigits(r.affected.length)}</strong> نفر متأثر
             </span>
-            <span className={`badge ${r.gaps.length ? "orange" : "green"}`}>{r.gaps.length ? `${faDigits(r.gaps.length)} جای خالی` : "پوشش کامل"}</span>
+            <span className={`badge ${r.gaps.length ? "orange" : "green"}`}>
+              {r.gaps.length ? `${faDigits(r.gaps.length)} جای خالی` : "پوشش کامل"}
+            </span>
           </div>
           {r.violations.length > 0 && (
             <div className="banner err" role="alert">
@@ -44,7 +63,8 @@ export default async function Publish({ params }: { params: Promise<{ branch: st
               <ul>
                 {r.violations.map((v, i) => (
                   <li key={i}>
-                    {names.get((v as { person?: string }).person ?? "") ?? ""} — {(v as { reason: string }).reason}
+                    {names.get((v as { person?: string }).person ?? "") ?? ""} —{" "}
+                    {(v as { reason: string }).reason}
                   </li>
                 ))}
               </ul>
@@ -66,7 +86,8 @@ export default async function Publish({ params }: { params: Promise<{ branch: st
           )}
           {r.affected.length > 0 && (
             <p className="sub">
-              افراد متأثر: {r.affected.map((p) => names.get(p!) ?? "").join("، ")}. پس از انتشار برای آن‌ها اعلان ارسال می‌شود.
+              افراد متأثر: {r.affected.map((p) => names.get(p!) ?? "").join("، ")}. پس از انتشار برای آن‌ها
+              اعلان ارسال می‌شود.
             </p>
           )}
         </section>
@@ -78,12 +99,19 @@ export default async function Publish({ params }: { params: Promise<{ branch: st
             <ul className="plain box orange">
               {r.gaps.map((g) => (
                 <li key={g.slot}>
-                  {faDay(String(g.day), { weekday: true })} • {g.skill} • {faTime(g.start, scope.zone)} تا {faTime(g.end, scope.zone)}
+                  {faDay(String(g.day), { weekday: true })} • {g.skill} • {faTime(g.start, scope.zone)} تا{" "}
+                  {faTime(g.end, scope.zone)}
                 </li>
               ))}
             </ul>
           )}
-          <PublishForm branch={branch} id={id} rev={r.schedule.rev} gaps={r.gaps.length} blocked={r.violations.length > 0 || r.staleWeek || r.schedule.state !== "draft"} />
+          <PublishForm
+            branch={branch}
+            id={id}
+            rev={r.schedule.rev}
+            gaps={r.gaps.length}
+            blocked={r.violations.length > 0 || r.staleWeek || r.schedule.state !== "draft"}
+          />
           <Link className="btn link" href={base}>
             بازگشت به چیدمان
           </Link>

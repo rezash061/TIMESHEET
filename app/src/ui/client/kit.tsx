@@ -17,7 +17,11 @@ export function Toaster() {
     return () => window.removeEventListener("sarv:toast", on);
   }, []);
   return (
-    <div role="status" aria-live="polite" className={`toast ${msg ? "" : "sr-only"} ${msg?.tone === "err" ? "err" : ""}`}>
+    <div
+      role="status"
+      aria-live="polite"
+      className={`toast ${msg ? "" : "sr-only"} ${msg?.tone === "err" ? "err" : ""}`}
+    >
       {msg?.text}
     </div>
   );
@@ -223,7 +227,12 @@ export function Refresher({ ms, label = true }: { ms: number; label?: boolean })
   return (
     <small className="sub" aria-live="off">
       آخرین دریافت{" "}
-      {new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(at)}
+      {new Intl.DateTimeFormat("fa-IR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23",
+      }).format(at)}
     </small>
   );
 }

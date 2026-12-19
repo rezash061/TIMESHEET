@@ -20,9 +20,21 @@ export function ManagerNav({ base, gaps }: { base: string; gaps: number }) {
     { href: "/menus", label: "منو و فروش", icon: "cup" },
     { href: "/reports", label: "گزارش‌ها", icon: "chart" },
   ];
-  const isOn = (h: string) => (h === "" ? path === base : path.startsWith(base + h) || (h === "/schedules" && path.startsWith(base + "/calendar")) || (h === "/team" && /\/(leaves|attendance|coverage)/.test(path)) || (h === "/menus" && path.startsWith(base + "/tables")));
+  const isOn = (h: string) =>
+    h === ""
+      ? path === base
+      : path.startsWith(base + h) ||
+        (h === "/schedules" && path.startsWith(base + "/calendar")) ||
+        (h === "/team" && /\/(leaves|attendance|coverage)/.test(path)) ||
+        (h === "/menus" && path.startsWith(base + "/tables"));
   const link = (i: Item) => (
-    <Link key={i.href} href={base + i.href} className={`btn nav ${isOn(i.href) ? "on" : ""}`} aria-current={isOn(i.href) ? "page" : undefined} title={i.label}>
+    <Link
+      key={i.href}
+      href={base + i.href}
+      className={`btn nav ${isOn(i.href) ? "on" : ""}`}
+      aria-current={isOn(i.href) ? "page" : undefined}
+      title={i.label}
+    >
       <Icon name={i.icon} />
       <span className="navtext">{i.label}</span>
       {!!i.count && <b className="count">{new Intl.NumberFormat("fa-IR").format(i.count)}</b>}

@@ -22,7 +22,9 @@ export default async function TablePage({ params }: { params: Promise<{ slug: st
         </section>
       ) : (
         <section className="card pad stack">
-          <p className="banner err">این QR معتبر نیست یا تعویض شده است. QR روی میز را دوباره اسکن کنید یا از کارکنان کمک بخواهید.</p>
+          <p className="banner err">
+            این QR معتبر نیست یا تعویض شده است. QR روی میز را دوباره اسکن کنید یا از کارکنان کمک بخواهید.
+          </p>
           <a className="btn outline" href={`/m/${slug}`}>
             مرور منو بدون ثبت سفارش
           </a>

@@ -14,7 +14,9 @@ export function PasskeyManager({ creds }: { creds: Cred[] }) {
   return (
     <div className="stack-s">
       {creds.length === 0 ? (
-        <p className="sub">هنوز کلید عبوری ثبت نکرده‌اید. با کلید عبور، ورود و تأیید کارهای حساس بدون رمز انجام می‌شود.</p>
+        <p className="sub">
+          هنوز کلید عبوری ثبت نکرده‌اید. با کلید عبور، ورود و تأیید کارهای حساس بدون رمز انجام می‌شود.
+        </p>
       ) : (
         <ul className="plain">
           {creds.map((c) => (
@@ -22,7 +24,12 @@ export function PasskeyManager({ creds }: { creds: Cred[] }) {
               <span>
                 <b>{c.nickname || "کلید عبور"}</b>
                 <br />
-                <small className="sub">ثبت: {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium" }).format(new Date(c.createdAt))}</small>
+                <small className="sub">
+                  ثبت:{" "}
+                  {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium" }).format(
+                    new Date(c.createdAt),
+                  )}
+                </small>
               </span>
               <button
                 className="btn link"
@@ -43,14 +50,25 @@ export function PasskeyManager({ creds }: { creds: Cred[] }) {
         </ul>
       )}
       <div className="row wrap">
-        <input className="input" aria-label="نام دستگاه" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} style={{ maxWidth: 220 }} />
+        <input
+          className="input"
+          aria-label="نام دستگاه"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={60}
+          style={{ maxWidth: 220 }}
+        />
         <button
           className="btn outline"
           disabled={busy}
           onClick={async () => {
             setBusy(true);
             try {
-              const o = await call<Parameters<typeof startRegistration>[0]["optionsJSON"]>("POST", "/api/auth/passkey", { phase: "register-options" });
+              const o = await call<Parameters<typeof startRegistration>[0]["optionsJSON"]>(
+                "POST",
+                "/api/auth/passkey",
+                { phase: "register-options" },
+              );
               const response = await startRegistration({ optionsJSON: o });
               await call("POST", "/api/auth/passkey", { phase: "register-verify", response, nickname: name });
               toast("کلید عبور ثبت شد");

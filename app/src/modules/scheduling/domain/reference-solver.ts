@@ -32,7 +32,14 @@ export function referenceSolve(people: Person[], slots: Slot[], limit = 100000) 
     if (best && cmp([empty, change], best) > 0) return;
     if (i === S.length) {
       const sum = (f: (p: Person) => number) => P.reduce((a, p) => a + f(p), 0);
-      const score = [empty, change, sum((p) => Math.abs(p.used - p.target)), sum((p) => p.history ** 2), pref, age];
+      const score = [
+        empty,
+        change,
+        sum((p) => Math.abs(p.used - p.target)),
+        sum((p) => p.history ** 2),
+        pref,
+        age,
+      ];
       if (!best || cmp(score, best) < 0) {
         best = score;
         plan = { ...cur };
@@ -47,7 +54,13 @@ export function referenceSolve(people: Person[], slots: Slot[], limit = 100000) 
       p.busy.push([s.a, s.b]);
       if (s.hard) p.history++;
       cur[s.id] = p.id;
-      visit(i + 1, empty, change + Number(!!s.old && s.old !== p.id), pref + (s.cost?.[p.id] ?? 1), age + (s.hard ? p.last : 0));
+      visit(
+        i + 1,
+        empty,
+        change + Number(!!s.old && s.old !== p.id),
+        pref + (s.cost?.[p.id] ?? 1),
+        age + (s.hard ? p.last : 0),
+      );
       p.used -= duration(s);
       p.busy.pop();
       if (s.hard) p.history--;

@@ -35,7 +35,11 @@ export class HighsRunner {
   constructor() {
     const req = createRequire(path.join(process.cwd(), "package.json"));
     const highsPath = req.resolve("highs");
-    this.worker = new Worker(WORKER, { eval: true, workerData: { highsPath }, resourceLimits: { maxOldGenerationSizeMb: 512 } });
+    this.worker = new Worker(WORKER, {
+      eval: true,
+      workerData: { highsPath },
+      resourceLimits: { maxOldGenerationSizeMb: 512 },
+    });
     this.worker.on("message", (m: { id: number; ok: boolean; error?: string } & HighsOut) => {
       const p = this.pending.get(m.id);
       if (!p) return;
@@ -56,7 +60,13 @@ export class HighsRunner {
       this.worker.postMessage({
         id,
         lp,
-        options: { time_limit: Math.max(0.05, timeLimitSec), output_flag: false, threads: 1, mip_rel_gap: 0, random_seed: 1 },
+        options: {
+          time_limit: Math.max(0.05, timeLimitSec),
+          output_flag: false,
+          threads: 1,
+          mip_rel_gap: 0,
+          random_seed: 1,
+        },
       });
     });
   }

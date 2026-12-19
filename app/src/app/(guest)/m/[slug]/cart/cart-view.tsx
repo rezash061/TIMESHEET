@@ -12,17 +12,20 @@ import type { PublicMenu } from "@/ui/guest/menu-data";
 function reprice(cart: Cart, menu: PublicMenu) {
   const m = menu.menus.find((x) => x.id === cart.menu);
   const issues: string[] = [];
-  if (!m) return { cart: { ...cart, lines: [] }, issues: ["منوی این سبد دیگر فعال نیست؛ دوباره انتخاب کنید."] };
+  if (!m)
+    return { cart: { ...cart, lines: [] }, issues: ["منوی این سبد دیگر فعال نیست؛ دوباره انتخاب کنید."] };
   const items = m.categories.flatMap((c) => c.items);
   const lines = cart.lines.flatMap((l) => {
     const it = items.find((i) => i.variants.some((v) => v.id === l.variant));
     const v = it?.variants.find((x) => x.id === l.variant);
-    if (!it || !v) return issues.push(`${l.name} دیگر در منو نیست و حذف شد.`), [];
-    if (it.state !== "available") return issues.push(`${l.name} ناموجود شد و حذف شد.`), [];
+    if (!it || !v) return (issues.push(`${l.name} دیگر در منو نیست و حذف شد.`), []);
+    if (it.state !== "available") return (issues.push(`${l.name} ناموجود شد و حذف شد.`), []);
     const mods = it.groups.flatMap((g) => g.modifiers).filter((x) => l.modifiers.includes(x.id));
-    if (mods.length !== l.modifiers.length || mods.some((x) => !x.available)) return issues.push(`یکی از گزینه‌های ${l.name} ناموجود شد؛ دوباره انتخاب کنید.`), [];
+    if (mods.length !== l.modifiers.length || mods.some((x) => !x.available))
+      return (issues.push(`یکی از گزینه‌های ${l.name} ناموجود شد؛ دوباره انتخاب کنید.`), []);
     const unit = v.price + mods.reduce((s, x) => s + x.price, 0);
-    if (unit !== l.unit) issues.push(`قیمت ${l.name} از ${formatToman(l.unit)} به ${formatToman(unit)} تغییر کرد.`);
+    if (unit !== l.unit)
+      issues.push(`قیمت ${l.name} از ${formatToman(l.unit)} به ${formatToman(unit)} تغییر کرد.`);
     return [{ ...l, unit }];
   });
   return { cart: { ...cart, menuRev: m.rev, lines }, issues };
@@ -71,15 +74,31 @@ export function CartView({ slug, menu, hasTable }: { slug: string; menu: PublicM
       const o = await call<{ id: string }>(
         "POST",
         "/api/v1/checkout",
-        { menu: cart!.menu, menuRev: cart!.menuRev, expectedTotal: total, lines: cart!.lines.map((l) => ({ variant: l.variant, modifiers: l.modifiers, qty: l.qty, note: l.note })) },
+        {
+          menu: cart!.menu,
+          menuRev: cart!.menuRev,
+          expectedTotal: total,
+          lines: cart!.lines.map((l) => ({
+            variant: l.variant,
+            modifiers: l.modifiers,
+            qty: l.qty,
+            note: l.note,
+          })),
+        },
         { idem: idem.current },
       );
-      const p = await call<{ redirect: string }>("POST", `/api/v1/orders/${o.id}/pay`, undefined, { idem: true });
+      const p = await call<{ redirect: string }>("POST", `/api/v1/orders/${o.id}/pay`, undefined, {
+        idem: true,
+      });
       writeCart(slug, null);
       location.assign(p.redirect);
     } catch (e) {
       idem.current = null;
-      if (e instanceof ApiError && (e.code === "PRICE_CHANGED" || (e.code === "CONFLICT" && (e.detail as { problems?: unknown })?.problems))) {
+      if (
+        e instanceof ApiError &&
+        (e.code === "PRICE_CHANGED" ||
+          (e.code === "CONFLICT" && (e.detail as { problems?: unknown })?.problems))
+      ) {
         setErr("منو یا قیمت تغییر کرده است. سبد با قیمت‌های تازه به‌روز شد؛ دوباره بررسی و تأیید کنید.");
         location.reload();
       } else setErr(errorText(e));
@@ -119,11 +138,32 @@ export function CartView({ slug, menu, hasTable }: { slug: string; menu: PublicM
               <small>{formatToman(l.unit * l.qty)}</small>
             </span>
             <span className="row">
-              <button className="btn outline" aria-label={`کم کردن ${l.name}`} onClick={() => update({ ...cart, lines: l.qty > 1 ? cart.lines.map((x, j) => (j === i ? { ...x, qty: x.qty - 1 } : x)) : cart.lines.filter((_, j) => j !== i) })}>
+              <button
+                className="btn outline"
+                aria-label={`کم کردن ${l.name}`}
+                onClick={() =>
+                  update({
+                    ...cart,
+                    lines:
+                      l.qty > 1
+                        ? cart.lines.map((x, j) => (j === i ? { ...x, qty: x.qty - 1 } : x))
+                        : cart.lines.filter((_, j) => j !== i),
+                  })
+                }
+              >
                 −
               </button>
               <b>{faDigits(l.qty)}</b>
-              <button className="btn outline" aria-label={`افزودن ${l.name}`} onClick={() => update({ ...cart, lines: cart.lines.map((x, j) => (j === i ? { ...x, qty: Math.min(50, x.qty + 1) } : x)) })}>
+              <button
+                className="btn outline"
+                aria-label={`افزودن ${l.name}`}
+                onClick={() =>
+                  update({
+                    ...cart,
+                    lines: cart.lines.map((x, j) => (j === i ? { ...x, qty: Math.min(50, x.qty + 1) } : x)),
+                  })
+                }
+              >
                 ＋
               </button>
             </span>
@@ -141,10 +181,16 @@ export function CartView({ slug, menu, hasTable }: { slug: string; menu: PublicM
           {err}
         </p>
       )}
-      <p className="sub">مبلغ نهایی را سرور دوباره محاسبه می‌کند. سفارش تنها پس از تأیید پرداخت توسط درگاه به آشپزخانه می‌رود.</p>
+      <p className="sub">
+        مبلغ نهایی را سرور دوباره محاسبه می‌کند. سفارش تنها پس از تأیید پرداخت توسط درگاه به آشپزخانه می‌رود.
+      </p>
       <div className="cartbar">
         <div className="inner">
-          <button className="btn primary big block between" disabled={busy || !hasTable || !menu.accepting} onClick={submit}>
+          <button
+            className="btn primary big block between"
+            disabled={busy || !hasTable || !menu.accepting}
+            onClick={submit}
+          >
             <span>
               {busy && <span className="spin" aria-hidden="true" />}
               ثبت و پرداخت

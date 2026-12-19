@@ -7,13 +7,30 @@ import Link from "next/link";
 
 export const metadata = { title: "مرخصی و پوشش" };
 
-type Leave = { id: string; state: string; start: string; end: string; rev: number; reason: string | null; person: string; name: string; impact: number };
+type Leave = {
+  id: string;
+  state: string;
+  start: string;
+  end: string;
+  rev: number;
+  reason: string | null;
+  person: string;
+  name: string;
+  impact: number;
+};
 
 export default async function Leaves({ params }: { params: Promise<{ branch: string }> }) {
   const { branch } = await params;
   const { scope } = await pageScope(branch, "manager");
   const leaves = (await listLeaves(scope, false)) as Leave[];
-  const openSlots = await q<{ slot: string; skill: string; start: Date; end: Date; day: string; offers: number }>(
+  const openSlots = await q<{
+    slot: string;
+    skill: string;
+    start: Date;
+    end: Date;
+    day: string;
+    offers: number;
+  }>(
     pool(),
     `SELECT sl.id AS slot,sk.name AS skill,lower(sh.span) AS start,upper(sh.span) AS "end",sh.local_day::text AS day,
             (SELECT count(*)::int FROM offers o WHERE o.org=sl.org AND o.branch=sl.branch AND o.slot=sl.id AND o.state='pending') AS offers
@@ -28,7 +45,9 @@ export default async function Leaves({ params }: { params: Promise<{ branch: str
     <>
       <div className="title">
         <h1>مرخصی و پوشش</h1>
-        <p>درخواست‌ها به ترتیب شروع؛ نبود جایگزین مانع تأیید نیست و جایگاه آزادشده در نمای امروز باز می‌ماند.</p>
+        <p>
+          درخواست‌ها به ترتیب شروع؛ نبود جایگزین مانع تأیید نیست و جایگاه آزادشده در نمای امروز باز می‌ماند.
+        </p>
       </div>
       <div className="cols">
         <section className="card">
@@ -42,7 +61,9 @@ export default async function Leaves({ params }: { params: Promise<{ branch: str
               <div key={l.id} className="task stack-s">
                 <div className="between">
                   <b>{l.name}</b>
-                  <span className={`badge ${l.impact ? "orange" : "gray"}`}>{l.impact ? `${faDigits(l.impact)} شیفت متأثر` : "بدون اثر روی شیفت"}</span>
+                  <span className={`badge ${l.impact ? "orange" : "gray"}`}>
+                    {l.impact ? `${faDigits(l.impact)} شیفت متأثر` : "بدون اثر روی شیفت"}
+                  </span>
                 </div>
                 <small>
                   از {faDateTime(l.start, scope.zone)} تا {faDateTime(l.end, scope.zone)}
@@ -66,7 +87,8 @@ export default async function Leaves({ params }: { params: Promise<{ branch: str
                   <b>{s.skill}</b>
                   <br />
                   <small>
-                    {faDay(s.day, { weekday: true })} {faTime(s.start, scope.zone)} تا {faTime(s.end, scope.zone)}
+                    {faDay(s.day, { weekday: true })} {faTime(s.start, scope.zone)} تا{" "}
+                    {faTime(s.end, scope.zone)}
                   </small>
                 </span>
                 <Link className="btn link" href={`/manage/${branch}/coverage/${s.slot}`}>
@@ -101,7 +123,9 @@ export default async function Leaves({ params }: { params: Promise<{ branch: str
                       {faDateTime(l.start, scope.zone)} تا {faDateTime(l.end, scope.zone)}
                     </td>
                     <td>
-                      <span className={`badge ${LEAVE_STATE_FA[l.state][1]}`}>{LEAVE_STATE_FA[l.state][0]}</span>
+                      <span className={`badge ${LEAVE_STATE_FA[l.state][1]}`}>
+                        {LEAVE_STATE_FA[l.state][0]}
+                      </span>
                     </td>
                   </tr>
                 ))}

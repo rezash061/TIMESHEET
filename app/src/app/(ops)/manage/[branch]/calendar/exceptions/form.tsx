@@ -11,7 +11,15 @@ const HELP: Record<string, string> = {
   replace: "شیفت‌های الگوی این روز با این نوبت جایگزین می‌شوند.",
 };
 
-export function ExceptionForm({ branch, skills, today }: { branch: string; skills: { id: string; name: string }[]; today: string }) {
+export function ExceptionForm({
+  branch,
+  skills,
+  today,
+}: {
+  branch: string;
+  skills: { id: string; name: string }[];
+  today: string;
+}) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState("closed");
   return (
@@ -50,7 +58,20 @@ export function ExceptionForm({ branch, skills, today }: { branch: string; skill
             <input id="ex-day" name="day" type="date" className="input" required defaultValue={today} />
           </div>
           <p className="box gray">پیش‌نمایش اثر: {HELP[kind]}</p>
-          {(kind === "extra" || kind === "replace") && <PatternFields skills={skills} prefix="ex-" init={{ label: kind === "extra" ? "اضافه" : "نوبت ویژه", starts: "18:00", ends: "21:00", nextDay: false, breakMin: 0, needs: [] }} />}
+          {(kind === "extra" || kind === "replace") && (
+            <PatternFields
+              skills={skills}
+              prefix="ex-"
+              init={{
+                label: kind === "extra" ? "اضافه" : "نوبت ویژه",
+                starts: "18:00",
+                ends: "21:00",
+                nextDay: false,
+                breakMin: 0,
+                needs: [],
+              }}
+            />
+          )}
           <div className="field">
             <label htmlFor="ex-note">یادداشت</label>
             <input id="ex-note" name="note" className="input" maxLength={200} />
@@ -63,7 +84,15 @@ export function ExceptionForm({ branch, skills, today }: { branch: string; skill
 
 export function DeleteException({ branch, id }: { branch: string; id: string }) {
   return (
-    <Act method="DELETE" path={`/api/v1/branches/${branch}/exceptions/${id}`} opts={{ idem: true }} className="btn link" confirm="این استثنا حذف شود؟" done="استثنا حذف شد" ariaLabel="حذف استثنا">
+    <Act
+      method="DELETE"
+      path={`/api/v1/branches/${branch}/exceptions/${id}`}
+      opts={{ idem: true }}
+      className="btn link"
+      confirm="این استثنا حذف شود؟"
+      done="استثنا حذف شد"
+      ariaLabel="حذف استثنا"
+    >
       ✕
     </Act>
   );

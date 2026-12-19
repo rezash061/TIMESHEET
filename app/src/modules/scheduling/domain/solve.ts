@@ -10,7 +10,12 @@ import { milpSolve, type MipSolver } from "./milp";
 export async function solveWeek(
   people: Person[],
   slots: Slot[],
-  opts: { mip?: MipSolver; timeLimitSec?: number; referenceNodeLimit?: number; forceEngine?: "reference" | "highs" } = {},
+  opts: {
+    mip?: MipSolver;
+    timeLimitSec?: number;
+    referenceNodeLimit?: number;
+    forceEngine?: "reference" | "highs";
+  } = {},
 ): Promise<SolveResult> {
   const small = slots.length <= 8 && people.length <= 6;
   const engine = opts.forceEngine ?? (small || !opts.mip ? "reference" : "highs");

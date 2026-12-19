@@ -5,7 +5,15 @@ import { NewTable, RotateTable, ScanTest, PrintButton } from "./actions";
 
 export const metadata = { title: "میزها و QR" };
 
-type T = { id: string; label: string; active: boolean; codeGen: number; codeCreatedAt: string; rev: number; orders: number };
+type T = {
+  id: string;
+  label: string;
+  active: boolean;
+  codeGen: number;
+  codeCreatedAt: string;
+  rev: number;
+  orders: number;
+};
 
 export default async function Tables({ params }: { params: Promise<{ branch: string }> }) {
   const { branch } = await params;
@@ -33,7 +41,12 @@ export default async function Tables({ params }: { params: Promise<{ branch: str
               <h2>میز {faDigits(t.label)}</h2>
               {!t.active && <span className="badge gray">غیرفعال</span>}
             </div>
-            <div className="qr" dangerouslySetInnerHTML={{ __html: qrs[i].svg }} role="img" aria-label={`QR میز ${t.label}`} />
+            <div
+              className="qr"
+              dangerouslySetInnerHTML={{ __html: qrs[i].svg }}
+              role="img"
+              aria-label={`QR میز ${t.label}`}
+            />
             <small className="sub noprint">
               نسل {faDigits(t.codeGen)} · {faDateTime(t.codeCreatedAt, scope.zone)}
             </small>

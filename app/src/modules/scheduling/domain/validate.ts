@@ -2,7 +2,11 @@ import type { Person, Plan, Reason, Slot } from "./types";
 import { conflict, duration, reasons } from "./eligibility";
 import { scorePlan } from "./objective";
 
-export type Violation = { slot: string; person: string | null; reason: Reason | "unknown-person" | "double-booked" | "lock-empty" };
+export type Violation = {
+  slot: string;
+  person: string | null;
+  reason: Reason | "unknown-person" | "double-booked" | "lock-empty";
+};
 
 /**
  * Independent validator for proposed and manually edited plans. Recomputes every hard constraint from scratch

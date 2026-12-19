@@ -14,11 +14,19 @@ export type Settings = {
   ordering: boolean;
   rev: number;
   theme: { color?: string };
-  policy: { weekStart: number; cutoffMin: number; defaultRestMin: number; offerTtlMin: number; stepUp: { clock: boolean; refund: boolean }; hardNight: [number, number] };
+  policy: {
+    weekStart: number;
+    cutoffMin: number;
+    defaultRestMin: number;
+    offerTtlMin: number;
+    stepUp: { clock: boolean; refund: boolean };
+    hardNight: [number, number];
+  };
   readiness: { menu: boolean; tables: boolean; paymentTest: boolean; team: boolean; templates: boolean };
 };
 
-const hm = (m: number) => `${String(Math.floor((m % 1440) / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const hm = (m: number) =>
+  `${String(Math.floor((m % 1440) / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const mins = (s: string) => {
   const [h, m] = s.split(":").map(Number);
   return h * 60 + m;
@@ -73,27 +81,65 @@ export function SettingsForm({ branch, s }: { branch: string; s: Settings }) {
         <legend>ساعت پذیرش سفارش</legend>
         {hours.map((w, i) => (
           <div key={i} className="row">
-            <select aria-label="روز" className="input" value={w.weekday} onChange={(e) => setHours(hours.map((x, j) => (j === i ? { ...x, weekday: Number(e.target.value) } : x)))}>
+            <select
+              aria-label="روز"
+              className="input"
+              value={w.weekday}
+              onChange={(e) =>
+                setHours(hours.map((x, j) => (j === i ? { ...x, weekday: Number(e.target.value) } : x)))
+              }
+            >
               {WEEKDAYS.map((d, k) => (
                 <option key={d} value={k}>
                   {d}
                 </option>
               ))}
             </select>
-            <input aria-label="از" type="time" className="input" value={hm(w.start)} onChange={(e) => setHours(hours.map((x, j) => (j === i ? { ...x, start: mins(e.target.value) } : x)))} />
+            <input
+              aria-label="از"
+              type="time"
+              className="input"
+              value={hm(w.start)}
+              onChange={(e) =>
+                setHours(hours.map((x, j) => (j === i ? { ...x, start: mins(e.target.value) } : x)))
+              }
+            />
             <input
               aria-label="تا"
               type="time"
               className="input"
               value={hm(w.end)}
-              onChange={(e) => setHours(hours.map((x, j) => (j === i ? { ...x, end: mins(e.target.value) <= x.start ? mins(e.target.value) + 1440 : mins(e.target.value) } : x)))}
+              onChange={(e) =>
+                setHours(
+                  hours.map((x, j) =>
+                    j === i
+                      ? {
+                          ...x,
+                          end:
+                            mins(e.target.value) <= x.start
+                              ? mins(e.target.value) + 1440
+                              : mins(e.target.value),
+                        }
+                      : x,
+                  ),
+                )
+              }
             />
-            <button type="button" className="btn link" aria-label="حذف" onClick={() => setHours(hours.filter((_, j) => j !== i))}>
+            <button
+              type="button"
+              className="btn link"
+              aria-label="حذف"
+              onClick={() => setHours(hours.filter((_, j) => j !== i))}
+            >
               ✕
             </button>
           </div>
         ))}
-        <button type="button" className="btn link" onClick={() => setHours([...hours, { weekday: 0, start: 480, end: 1380 }])}>
+        <button
+          type="button"
+          className="btn link"
+          onClick={() => setHours([...hours, { weekday: 0, start: 480, end: 1380 }])}
+        >
           ＋ بازه
         </button>
       </fieldset>
@@ -112,28 +158,60 @@ export function SettingsForm({ branch, s }: { branch: string; s: Settings }) {
           </div>
           <div className="field">
             <label htmlFor="cutoff">مرز روز کاری (ساعت بامداد)</label>
-            <input id="cutoff" name="cutoff" type="number" min={0} max={12} className="input" defaultValue={s.policy.cutoffMin / 60} />
+            <input
+              id="cutoff"
+              name="cutoff"
+              type="number"
+              min={0}
+              max={12}
+              className="input"
+              defaultValue={s.policy.cutoffMin / 60}
+            />
           </div>
           <div className="field">
             <label htmlFor="rest">حداقل استراحت پیش‌فرض (ساعت)</label>
-            <input id="rest" name="rest" type="number" min={0} max={24} className="input" defaultValue={s.policy.defaultRestMin / 60} />
+            <input
+              id="rest"
+              name="rest"
+              type="number"
+              min={0}
+              max={24}
+              className="input"
+              defaultValue={s.policy.defaultRestMin / 60}
+            />
           </div>
           <div className="field">
             <label htmlFor="ttl">مهلت پیش‌فرض پیشنهاد (دقیقه)</label>
-            <input id="ttl" name="ttl" type="number" min={5} max={10080} className="input" defaultValue={s.policy.offerTtlMin} />
+            <input
+              id="ttl"
+              name="ttl"
+              type="number"
+              min={5}
+              max={10080}
+              className="input"
+              defaultValue={s.policy.offerTtlMin}
+            />
           </div>
         </div>
         <label className="check">
-          <input type="checkbox" name="suClock" defaultChecked={s.policy.stepUp.clock} /> ثبت زمان با احراز دوباره
+          <input type="checkbox" name="suClock" defaultChecked={s.policy.stepUp.clock} /> ثبت زمان با احراز
+          دوباره
         </label>
         <label className="check">
-          <input type="checkbox" name="suRefund" defaultChecked={s.policy.stepUp.refund} /> تأیید استرداد با احراز دوباره
+          <input type="checkbox" name="suRefund" defaultChecked={s.policy.stepUp.refund} /> تأیید استرداد با
+          احراز دوباره
         </label>
       </fieldset>
       <div className="grid2">
         <div className="field">
           <label htmlFor="color">رنگ منوی مشتری</label>
-          <input id="color" name="color" type="color" className="input" defaultValue={s.theme?.color ?? "#11563f"} />
+          <input
+            id="color"
+            name="color"
+            type="color"
+            className="input"
+            defaultValue={s.theme?.color ?? "#11563f"}
+          />
         </div>
         <label className="check">
           <input type="checkbox" name="ordering" defaultChecked={s.ordering} /> سفارش‌گیری با QR فعال است

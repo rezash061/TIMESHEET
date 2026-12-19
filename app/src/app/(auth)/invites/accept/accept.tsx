@@ -9,7 +9,9 @@ export function AcceptInvite({ token }: { token: string }) {
       body={{ token }}
       opts={{ idem: true }}
       className="btn primary big block"
-      then={(r) => location.assign(`/api/auth/branch?branch=${(r as { branch: string }).branch}&next=/me/availability`)}
+      then={(r) =>
+        location.assign(`/api/auth/branch?branch=${(r as { branch: string }).branch}&next=/me/availability`)
+      }
     >
       پیوستن به شعبه
     </Act>

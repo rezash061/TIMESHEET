@@ -14,8 +14,19 @@ export const metadata = { title: "امروز من" };
 export default async function StaffToday() {
   const { scope, session } = await staffScope();
   const z = scope.zone;
-  const [t, clock, missing] = await Promise.all([staffToday(scope), myClockState(scope), needsReminder(scope)]);
-  const shifts = t.shifts as { slot: string; start: string; end: string; label: string; skill: string; day: string }[];
+  const [t, clock, missing] = await Promise.all([
+    staffToday(scope),
+    myClockState(scope),
+    needsReminder(scope),
+  ]);
+  const shifts = t.shifts as {
+    slot: string;
+    start: string;
+    end: string;
+    label: string;
+    skill: string;
+    day: string;
+  }[];
   const offers = t.offers as { id: string; expires: string; start: string; end: string; skill: string }[];
   const next = shifts[0];
   const needAvail = missing.some((m) => m.id === scope.member);
@@ -28,8 +39,14 @@ export default async function StaffToday() {
         </Link>
       )}
       {offers.map((o) => (
-        <Link key={o.id} href={`/me/offers/${o.id}`} className="box blue" style={{ display: "block", textDecoration: "none", color: "inherit" }}>
-          <b>پیشنهاد شیفت</b> · {o.skill} · {faDay(localDate(new Date(o.start), z), { weekday: true })} {faTime(o.start, z)} تا {faTime(o.end, z)}
+        <Link
+          key={o.id}
+          href={`/me/offers/${o.id}`}
+          className="box blue"
+          style={{ display: "block", textDecoration: "none", color: "inherit" }}
+        >
+          <b>پیشنهاد شیفت</b> · {o.skill} · {faDay(localDate(new Date(o.start), z), { weekday: true })}{" "}
+          {faTime(o.start, z)} تا {faTime(o.end, z)}
           <br />
           <small>مهلت پاسخ تا {faDateTime(o.expires, z)}</small>
         </Link>
@@ -48,7 +65,12 @@ export default async function StaffToday() {
           <p className="sub">شیفت منتشرشدهٔ آینده‌ای ندارید.</p>
         )}
       </section>
-      <ClockPanel branch={scope.branch} initial={JSON.parse(JSON.stringify(clock))} stepUpRequired={scope.policy.stepUp.clock} sandbox={config().sandbox} />
+      <ClockPanel
+        branch={scope.branch}
+        initial={JSON.parse(JSON.stringify(clock))}
+        stepUpRequired={scope.policy.stepUp.clock}
+        sandbox={config().sandbox}
+      />
       <section className="card pad">
         <div className="grid2">
           <Link className="btn outline" href="/me/leaves">

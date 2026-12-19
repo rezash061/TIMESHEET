@@ -7,8 +7,32 @@ import { Inquire, ConfirmRefund, RetryRefund } from "./actions";
 
 export const metadata = { title: "تطبیق و استرداد" };
 
-type P = { id: string; state: string; amount: number; provider: string; reference: string | null; createdAt: string; failure: string | null; order: string; number: number; orderState: string; attention: string | null };
-type R = { id: string; state: string; amount: number; reason: string; reference: string | null; createdAt: string; confirmedAt: string | null; rev: number; order: string; number: number; paymentRef: string };
+type P = {
+  id: string;
+  state: string;
+  amount: number;
+  provider: string;
+  reference: string | null;
+  createdAt: string;
+  failure: string | null;
+  order: string;
+  number: number;
+  orderState: string;
+  attention: string | null;
+};
+type R = {
+  id: string;
+  state: string;
+  amount: number;
+  reason: string;
+  reference: string | null;
+  createdAt: string;
+  confirmedAt: string | null;
+  rev: number;
+  order: string;
+  number: number;
+  paymentRef: string;
+};
 
 const REFUND_FA: Record<string, [string, string]> = {
   requested: ["ثبت شده", "orange"],
@@ -63,15 +87,23 @@ export default async function Recon({ params }: { params: Promise<{ branch: stri
                     </td>
                     <td>{toman(p.amount)}</td>
                     <td>
-                      <span className={`badge ${PAYMENT_STATE_FA[p.state]?.[1]}`}>{PAYMENT_STATE_FA[p.state]?.[0]}</span>
+                      <span className={`badge ${PAYMENT_STATE_FA[p.state]?.[1]}`}>
+                        {PAYMENT_STATE_FA[p.state]?.[0]}
+                      </span>
                       {p.failure && <small className="sub"> {p.failure}</small>}
                     </td>
                     <td>
-                      <span className={`badge ${ORDER_STATE_FA[p.orderState]?.[1]}`}>{ORDER_STATE_FA[p.orderState]?.[0]}</span>
+                      <span className={`badge ${ORDER_STATE_FA[p.orderState]?.[1]}`}>
+                        {ORDER_STATE_FA[p.orderState]?.[0]}
+                      </span>
                       {p.attention && <small> {p.attention}</small>}
                     </td>
                     <td>{faDateTime(p.createdAt, scope.zone)}</td>
-                    <td>{(p.state === "pending" || p.state === "unknown") && p.reference && <Inquire branch={branch} id={p.id} />}</td>
+                    <td>
+                      {(p.state === "pending" || p.state === "unknown") && p.reference && (
+                        <Inquire branch={branch} id={p.id} />
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -91,7 +123,8 @@ export default async function Recon({ params }: { params: Promise<{ branch: stri
               <div key={x.id} className="task stack-s">
                 <div className="between">
                   <b>
-                    <Link href={`${base}/orders/${x.order}`}>سفارش #{faDigits(x.number)}</Link> · {toman(x.amount)}
+                    <Link href={`${base}/orders/${x.order}`}>سفارش #{faDigits(x.number)}</Link> ·{" "}
+                    {toman(x.amount)}
                   </b>
                   <span className={`badge ${REFUND_FA[x.state][1]}`}>{REFUND_FA[x.state][0]}</span>
                 </div>
@@ -104,7 +137,15 @@ export default async function Recon({ params }: { params: Promise<{ branch: stri
                     </>
                   )}
                 </small>
-                {x.state === "processing" && <ConfirmRefund branch={branch} id={x.id} rev={x.rev} suggested={x.reference ?? ""} sandbox={config().sandbox} />}
+                {x.state === "processing" && (
+                  <ConfirmRefund
+                    branch={branch}
+                    id={x.id}
+                    rev={x.rev}
+                    suggested={x.reference ?? ""}
+                    sandbox={config().sandbox}
+                  />
+                )}
                 {x.state === "failed" && <RetryRefund branch={branch} id={x.id} />}
               </div>
             ))}

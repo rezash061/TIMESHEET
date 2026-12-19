@@ -34,7 +34,14 @@ export function isValidZone(zone: string): boolean {
 export function wallParts(instant: Date | number, zone: string) {
   const parts = dtf(zone).formatToParts(new Date(instant));
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-  return { y: get("year"), m: get("month"), d: get("day"), h: get("hour"), min: get("minute"), s: get("second") };
+  return {
+    y: get("year"),
+    m: get("month"),
+    d: get("day"),
+    h: get("hour"),
+    min: get("minute"),
+    s: get("second"),
+  };
 }
 
 /** Offset (minutes) of zone at an instant: local = utc + offset. */
@@ -52,7 +59,8 @@ export function parseIsoDate(iso: string): { y: number; m: number; d: number } {
     mo = Number(m[2]),
     d = Number(m[3]);
   const t = new Date(Date.UTC(y, mo - 1, d));
-  if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) throw new RangeError(`invalid date ${iso}`);
+  if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d)
+    throw new RangeError(`invalid date ${iso}`);
   return { y, m: mo, d };
 }
 

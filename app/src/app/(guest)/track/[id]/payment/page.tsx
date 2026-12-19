@@ -36,13 +36,20 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
         ) : st === "pending" || st === "unknown" ? (
           <>
             <p className="banner info">
-              <span className="spin" aria-hidden="true" /> در حال بررسی نتیجه با درگاه… تا روشن شدن نتیجه دوباره پرداخت نکنید؛ اگر مبلغی کم شده باشد، بدون اقدام شما تعیین تکلیف می‌شود.
+              <span className="spin" aria-hidden="true" /> در حال بررسی نتیجه با درگاه… تا روشن شدن نتیجه
+              دوباره پرداخت نکنید؛ اگر مبلغی کم شده باشد، بدون اقدام شما تعیین تکلیف می‌شود.
             </p>
             <Refresher ms={3000} />
           </>
         ) : (
           <>
-            <p className="banner err">{st === "failed" ? "پرداخت انجام نشد و مبلغی برداشت نشد." : st === "expired" ? "مهلت پرداخت تمام شد." : "پرداختی ثبت نشده است."}</p>
+            <p className="banner err">
+              {st === "failed"
+                ? "پرداخت انجام نشد و مبلغی برداشت نشد."
+                : st === "expired"
+                  ? "مهلت پرداخت تمام شد."
+                  : "پرداختی ثبت نشده است."}
+            </p>
             {o.state === "awaiting_payment" && <RetryPay id={o.id} />}
           </>
         )}

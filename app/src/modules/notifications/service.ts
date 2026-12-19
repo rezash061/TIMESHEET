@@ -16,12 +16,20 @@ export async function myNotices(scope: Scope) {
 }
 
 export async function unreadCount(scope: Scope) {
-  const r = await one<{ n: number }>(pool(), `SELECT count(*)::int AS n FROM notifications WHERE org=$1 AND branch=$2 AND person=$3 AND seen_at IS NULL`, [scope.org, scope.branch, scope.member]);
+  const r = await one<{ n: number }>(
+    pool(),
+    `SELECT count(*)::int AS n FROM notifications WHERE org=$1 AND branch=$2 AND person=$3 AND seen_at IS NULL`,
+    [scope.org, scope.branch, scope.member],
+  );
   return r!.n;
 }
 
 export async function markRead(scope: Scope, id: string) {
-  const r = await q(pool(), `UPDATE notifications SET seen_at=coalesce(seen_at,now()), rev=rev+1 WHERE org=$1 AND branch=$2 AND person=$3 AND id=$4 RETURNING id`, [scope.org, scope.branch, scope.member, id]);
+  const r = await q(
+    pool(),
+    `UPDATE notifications SET seen_at=coalesce(seen_at,now()), rev=rev+1 WHERE org=$1 AND branch=$2 AND person=$3 AND id=$4 RETURNING id`,
+    [scope.org, scope.branch, scope.member, id],
+  );
   if (!r.length) throw notFound("اعلان");
   return { id };
 }
@@ -29,13 +37,20 @@ export async function markRead(scope: Scope, id: string) {
 export const PushBody = z.object({
   deviceId: z.string().min(8).max(80),
   topics: z.array(z.enum(["schedule", "offers", "orders", "leave"])).max(4),
-  subscription: z.object({ endpoint: z.string().url().max(800), keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }) }),
+  subscription: z.object({
+    endpoint: z.string().url().max(800),
+    keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }),
+  }),
 });
 
 export async function savePush(scope: Scope, body: z.infer<typeof PushBody>) {
   const h = sha256(body.subscription.endpoint);
   // shared device: the same endpoint can belong to only one member at a time
-  await q(pool(), `UPDATE push_subscriptions SET revoked_at=now() WHERE endpoint_hash=$1 AND member<>$2 AND revoked_at IS NULL`, [h, scope.member]);
+  await q(
+    pool(),
+    `UPDATE push_subscriptions SET revoked_at=now() WHERE endpoint_hash=$1 AND member<>$2 AND revoked_at IS NULL`,
+    [h, scope.member],
+  );
   const r = await one<{ id: string }>(
     pool(),
     `INSERT INTO push_subscriptions(org,branch,member,endpoint_hash,subscription,topics,device_id) VALUES($1,$2,$3,$4,$5,$6,$7)
@@ -47,21 +62,40 @@ export async function savePush(scope: Scope, body: z.infer<typeof PushBody>) {
 }
 
 export async function deletePush(scope: Scope, id: string) {
-  const r = await q(pool(), `UPDATE push_subscriptions SET revoked_at=now(), rev=rev+1 WHERE org=$1 AND branch=$2 AND member=$3 AND id=$4 AND revoked_at IS NULL RETURNING id`, [scope.org, scope.branch, scope.member, id]);
+  const r = await q(
+    pool(),
+    `UPDATE push_subscriptions SET revoked_at=now(), rev=rev+1 WHERE org=$1 AND branch=$2 AND member=$3 AND id=$4 AND revoked_at IS NULL RETURNING id`,
+    [scope.org, scope.branch, scope.member, id],
+  );
   if (!r.length) throw notFound("اشتراک");
   return { id };
 }
 
 export async function myPush(scope: Scope) {
-  return q(pool(), `SELECT id,topics,device_id AS "deviceId",updated_at AS "updatedAt" FROM push_subscriptions WHERE org=$1 AND branch=$2 AND member=$3 AND revoked_at IS NULL`, [scope.org, scope.branch, scope.member]);
+  return q(
+    pool(),
+    `SELECT id,topics,device_id AS "deviceId",updated_at AS "updatedAt" FROM push_subscriptions WHERE org=$1 AND branch=$2 AND member=$3 AND revoked_at IS NULL`,
+    [scope.org, scope.branch, scope.member],
+  );
 }
 
-const TOPIC: Record<string, string> = { "schedule.published": "schedule", "shift.assigned": "schedule", offer: "offers", "offer.closed": "offers", "order.new": "orders", "leave.decided": "leave" };
+const TOPIC: Record<string, string> = {
+  "schedule.published": "schedule",
+  "shift.assigned": "schedule",
+  offer: "offers",
+  "offer.closed": "offers",
+  "order.new": "orders",
+  "leave.decided": "leave",
+};
 
 /** Web Push after commit. Lock-screen text is generic: no leave reasons, amounts or names. */
 registerJob("notify", async (job: JobRow) => {
   const id = (job.payload as { notification: string }).notification;
-  const n = await one<{ person: string; kind: string; link: string | null }>(pool(), `SELECT person,kind,link FROM notifications WHERE org=$1 AND branch=$2 AND id=$3`, [job.org, job.branch, id]);
+  const n = await one<{ person: string; kind: string; link: string | null }>(
+    pool(),
+    `SELECT person,kind,link FROM notifications WHERE org=$1 AND branch=$2 AND id=$3`,
+    [job.org, job.branch, id],
+  );
   if (!n) return { skipped: "missing" };
   const topic = TOPIC[n.kind];
   if (!topic || !requireIntegration("push")) return { skipped: "push-not-configured-or-topic" };
@@ -75,11 +109,19 @@ registerJob("notify", async (job: JobRow) => {
   let sent = 0;
   for (const s of subs) {
     try {
-      await webpush.sendNotification(s.subscription, JSON.stringify({ title: "سرو", body: "اعلان تازه دارید", link: n.link ?? "/launch" }), { TTL: 3600 });
+      await webpush.sendNotification(
+        s.subscription,
+        JSON.stringify({ title: "سرو", body: "اعلان تازه دارید", link: n.link ?? "/launch" }),
+        { TTL: 3600 },
+      );
       sent++;
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
-      if (code === 404 || code === 410) await q(pool(), `UPDATE push_subscriptions SET revoked_at=now() WHERE org=$1 AND id=$2`, [job.org, s.id]);
+      if (code === 404 || code === 410)
+        await q(pool(), `UPDATE push_subscriptions SET revoked_at=now() WHERE org=$1 AND id=$2`, [
+          job.org,
+          s.id,
+        ]);
     }
   }
   return { sent };

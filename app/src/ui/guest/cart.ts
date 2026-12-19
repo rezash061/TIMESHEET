@@ -1,6 +1,17 @@
 "use client";
 
-export type CartLine = { key: string; variant: string; modifiers: string[]; qty: number; note?: string; name: string; variantName: string; modNames: string[]; unit: number; item: string };
+export type CartLine = {
+  key: string;
+  variant: string;
+  modifiers: string[];
+  qty: number;
+  note?: string;
+  name: string;
+  variantName: string;
+  modNames: string[];
+  unit: number;
+  item: string;
+};
 export type Cart = { menu: string; menuRev: number; lines: CartLine[] };
 
 const k = (slug: string) => `sarv_cart:${slug}`;

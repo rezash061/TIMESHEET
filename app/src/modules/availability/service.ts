@@ -29,9 +29,21 @@ export const PeriodBody = z.object({
   rules: z.array(RuleBody).max(200),
 });
 
-type Row = { weekday: number | null; day: string | null; start: number; end: number; kind: string; template: string | null; templateRev: number | null };
+type Row = {
+  weekday: number | null;
+  day: string | null;
+  start: number;
+  end: number;
+  kind: string;
+  template: string | null;
+  templateRev: number | null;
+};
 
-async function expandRules(c: Parameters<typeof q>[0], scope: Scope, rules: z.infer<typeof RuleBody>[]): Promise<Row[]> {
+async function expandRules(
+  c: Parameters<typeof q>[0],
+  scope: Scope,
+  rules: z.infer<typeof RuleBody>[],
+): Promise<Row[]> {
   const out: Row[] = [];
   for (const r of rules) {
     let { start, end } = r;
@@ -49,7 +61,15 @@ async function expandRules(c: Parameters<typeof q>[0], scope: Scope, rules: z.in
     }
     // a rule crossing midnight is stored as two rows
     if (end > 1440) {
-      out.push({ weekday: r.weekday, day: r.day, start, end: 1440, kind: r.kind, template: r.template, templateRev: rev });
+      out.push({
+        weekday: r.weekday,
+        day: r.day,
+        start,
+        end: 1440,
+        kind: r.kind,
+        template: r.template,
+        templateRev: rev,
+      });
       out.push({
         weekday: r.weekday === null ? null : (r.weekday + 1) % 7,
         day: r.day === null ? null : addDays(r.day, 1),
@@ -59,7 +79,16 @@ async function expandRules(c: Parameters<typeof q>[0], scope: Scope, rules: z.in
         template: r.template,
         templateRev: rev,
       });
-    } else out.push({ weekday: r.weekday, day: r.day, start, end, kind: r.kind, template: r.template, templateRev: rev });
+    } else
+      out.push({
+        weekday: r.weekday,
+        day: r.day,
+        start,
+        end,
+        kind: r.kind,
+        template: r.template,
+        templateRev: rev,
+      });
   }
   // same-level contradictions: allow vs deny (or prefer vs avoid) overlapping on the same weekday/date
   const opposite: Record<string, string> = { allow: "deny", deny: "allow", prefer: "avoid", avoid: "prefer" };
@@ -70,12 +99,15 @@ async function expandRules(c: Parameters<typeof q>[0], scope: Scope, rules: z.in
       if (a.weekday !== b.weekday || a.day !== b.day || opposite[a.kind] !== b.kind) continue;
       if (a.start < b.end && b.start < a.end) {
         const where = a.day ?? WEEKDAYS[a.weekday!];
-        throw domain(`قاعدهٔ متناقض در ${where} از ${faDigits(Math.max(a.start, b.start) / 60)} تا ${faDigits(Math.min(a.end, b.end) / 60)}`, {
-          weekday: a.weekday,
-          day: a.day,
-          start: Math.max(a.start, b.start),
-          end: Math.min(a.end, b.end),
-        });
+        throw domain(
+          `قاعدهٔ متناقض در ${where} از ${faDigits(Math.max(a.start, b.start) / 60)} تا ${faDigits(Math.min(a.end, b.end) / 60)}`,
+          {
+            weekday: a.weekday,
+            day: a.day,
+            start: Math.max(a.start, b.start),
+            end: Math.min(a.end, b.end),
+          },
+        );
       }
     }
   return out;
@@ -102,9 +134,14 @@ async function writePeriod(scope: Scope, body: z.infer<typeof PeriodBody>, id?: 
     const rows = await expandRules(c, scope, body.rules);
     let pid = id;
     if (id) {
-      const cur = await one<{ rev: number }>(c, `SELECT rev FROM availability WHERE org=$1 AND branch=$2 AND id=$3 AND person=$4 FOR UPDATE`, [scope.org, scope.branch, id, scope.member]);
+      const cur = await one<{ rev: number }>(
+        c,
+        `SELECT rev FROM availability WHERE org=$1 AND branch=$2 AND id=$3 AND person=$4 FOR UPDATE`,
+        [scope.org, scope.branch, id, scope.member],
+      );
       if (!cur) throw notFound("دوره");
-      if (ifMatch !== undefined && ifMatch !== cur.rev) throw new AppError("STALE_REVISION", "دوره تغییر کرده است", { rev: cur.rev });
+      if (ifMatch !== undefined && ifMatch !== cur.rev)
+        throw new AppError("STALE_REVISION", "دوره تغییر کرده است", { rev: cur.rev });
       await q(c, `DELETE FROM rules WHERE org=$1 AND branch=$2 AND period=$3`, [scope.org, scope.branch, id]);
       await q(
         c,
@@ -116,7 +153,16 @@ async function writePeriod(scope: Scope, body: z.infer<typeof PeriodBody>, id?: 
       const r = await one<{ id: string }>(
         c,
         `INSERT INTO availability(org,branch,valid,default_open,confirmed,confirmed_at,label,person) VALUES($1,$2,daterange($3::date,$4::date),$5,$6,CASE WHEN $6 THEN now() END,$7,$8) RETURNING id`,
-        [scope.org, scope.branch, body.from, body.until, body.defaultOpen, body.confirm, body.label, scope.member],
+        [
+          scope.org,
+          scope.branch,
+          body.from,
+          body.until,
+          body.defaultOpen,
+          body.confirm,
+          body.label,
+          scope.member,
+        ],
       );
       pid = r!.id;
     }
@@ -127,22 +173,33 @@ async function writePeriod(scope: Scope, body: z.infer<typeof PeriodBody>, id?: 
         [scope.org, scope.branch, r.weekday, r.day, r.start, r.end, r.kind, r.templateRev, pid, r.template],
       );
     await bumpInputRev(c, scope);
-    await audit(c, scope, scope.member, id ? "availability.updated" : "availability.created", pid!, { confirmed: body.confirm });
-    const rev = await one<{ rev: number }>(c, `SELECT rev FROM availability WHERE org=$1 AND id=$2`, [scope.org, pid]);
+    await audit(c, scope, scope.member, id ? "availability.updated" : "availability.created", pid!, {
+      confirmed: body.confirm,
+    });
+    const rev = await one<{ rev: number }>(c, `SELECT rev FROM availability WHERE org=$1 AND id=$2`, [
+      scope.org,
+      pid,
+    ]);
     return { id: pid!, rev: rev!.rev, confirmed: body.confirm };
   }).catch((e) => {
-    if ((e as { code?: string }).code === "23P01") throw conflict("این دوره با دورهٔ تأییدشدهٔ دیگری هم‌پوشانی دارد", { field: "from" });
+    if ((e as { code?: string }).code === "23P01")
+      throw conflict("این دوره با دورهٔ تأییدشدهٔ دیگری هم‌پوشانی دارد", { field: "from" });
     throw e;
   });
 }
 
 export const createPeriod = (s: Scope, b: z.infer<typeof PeriodBody>) => writePeriod(s, b);
-export const updatePeriod = (s: Scope, id: string, b: z.infer<typeof PeriodBody>, m?: number) => writePeriod(s, b, id, m);
+export const updatePeriod = (s: Scope, id: string, b: z.infer<typeof PeriodBody>, m?: number) =>
+  writePeriod(s, b, id, m);
 
 export async function deletePeriod(scope: Scope, id: string) {
   return tx(async (c) => {
     await q(c, `DELETE FROM rules WHERE org=$1 AND branch=$2 AND period=$3`, [scope.org, scope.branch, id]);
-    const r = await q(c, `DELETE FROM availability WHERE org=$1 AND branch=$2 AND id=$3 AND person=$4 RETURNING id`, [scope.org, scope.branch, id, scope.member]);
+    const r = await q(
+      c,
+      `DELETE FROM availability WHERE org=$1 AND branch=$2 AND id=$3 AND person=$4 RETURNING id`,
+      [scope.org, scope.branch, id, scope.member],
+    );
     if (!r.length) throw notFound("دوره");
     await bumpInputRev(c, scope);
     return { id };
@@ -171,9 +228,21 @@ export async function needsReminder(scope: Scope) {
 
 export async function sendReminders(scope: Scope, members: string[]) {
   return tx(async (c) => {
-    const ok = await q<{ id: string }>(c, `SELECT id FROM members WHERE org=$1 AND branch=$2 AND active AND id=ANY($3::uuid[])`, [scope.org, scope.branch, members]);
+    const ok = await q<{ id: string }>(
+      c,
+      `SELECT id FROM members WHERE org=$1 AND branch=$2 AND active AND id=ANY($3::uuid[])`,
+      [scope.org, scope.branch, members],
+    );
     if (!ok.length) throw domain("حداقل یک عضو لازم است");
-    for (const m of ok) await notify(c, scope, m.id, "availability.reminder", { title: "یادآوری ثبت امکان حضور", text: "لطفاً امکان حضور هفته‌های آینده را تأیید کنید" }, "/me/availability");
+    for (const m of ok)
+      await notify(
+        c,
+        scope,
+        m.id,
+        "availability.reminder",
+        { title: "یادآوری ثبت امکان حضور", text: "لطفاً امکان حضور هفته‌های آینده را تأیید کنید" },
+        "/me/availability",
+      );
     await audit(c, scope, scope.member, "availability.reminded", scope.branch, { count: ok.length });
     return { sent: ok.length };
   });

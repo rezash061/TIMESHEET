@@ -3,7 +3,19 @@
 import { ApiForm } from "@/ui/client/kit";
 import { isoToZoned, zonedToIso } from "@/ui/client/zone";
 
-export function CorrectionForm({ branch, zone, id, started, ended }: { branch: string; zone: string; id: string; started: string; ended: string | null }) {
+export function CorrectionForm({
+  branch,
+  zone,
+  id,
+  started,
+  ended,
+}: {
+  branch: string;
+  zone: string;
+  id: string;
+  started: string;
+  ended: string | null;
+}) {
   const s = isoToZoned(started, zone);
   const e = ended ? isoToZoned(ended, zone) : s;
   return (
@@ -39,7 +51,15 @@ export function CorrectionForm({ branch, zone, id, started, ended }: { branch: s
       </div>
       <div className="field">
         <label htmlFor="reason">توضیح</label>
-        <textarea id="reason" name="reason" className="input" required minLength={3} maxLength={300} placeholder="مثلاً خروج را فراموش کردم" />
+        <textarea
+          id="reason"
+          name="reason"
+          className="input"
+          required
+          minLength={3}
+          maxLength={300}
+          placeholder="مثلاً خروج را فراموش کردم"
+        />
       </div>
     </ApiForm>
   );

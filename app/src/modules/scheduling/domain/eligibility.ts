@@ -18,7 +18,12 @@ export function reasons(p: Person, s: Slot): Reason[] {
  * Reasons for a slot inside a concrete plan: the other assignments of the same plan are added to the person's
  * busy set and load before evaluating (spec §4.3 "diagnosis").
  */
-export function reasonsInPlan(p: Person, s: Slot, slots: Slot[], plan: Record<string, string | null>): Reason[] {
+export function reasonsInPlan(
+  p: Person,
+  s: Slot,
+  slots: Slot[],
+  plan: Record<string, string | null>,
+): Reason[] {
   const others = slots.filter((o) => o.id !== s.id && plan[o.id] === p.id);
   const q: Person = {
     ...p,

@@ -15,9 +15,21 @@ export type GuestOrder = {
   branchName: string;
   slug: string;
   zone: string;
-  payment: { id: string; state: string; amount: number; reference: string | null; verifiedAt: string | null } | null;
+  payment: {
+    id: string;
+    state: string;
+    amount: number;
+    reference: string | null;
+    verifiedAt: string | null;
+  } | null;
   refund: { state: string; amount: number; reference: string | null } | null;
-  lines: { id: string; qty: number; unit: number; note: string | null; snapshot: { itemName: string; variantName: string; modifiers: { name: string }[] } }[];
+  lines: {
+    id: string;
+    qty: number;
+    unit: number;
+    note: string | null;
+    snapshot: { itemName: string; variantName: string; modifiers: { name: string }[] };
+  }[];
 };
 
 /** Returns the order only to the guest session that placed it; otherwise null (no disclosure). */

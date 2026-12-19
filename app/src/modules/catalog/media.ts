@@ -65,13 +65,29 @@ export async function saveMenuImage(scope: Scope, file: File) {
   await fs.mkdir(dir, { recursive: true });
   const ext = mime === "image/jpeg" ? "jpg" : "png";
   await fs.writeFile(path.join(dir, `${id}.${ext}`), clean);
-  await q(pool(), `INSERT INTO menu_images(org,branch,id,path,mime,bytes,created_by) VALUES($1,$2,$3,$4,$5,$6,$7)`, [scope.org, scope.branch, id, `${scope.org}/${scope.branch}/${id}.${ext}`, mime, clean.length, scope.member]);
+  await q(
+    pool(),
+    `INSERT INTO menu_images(org,branch,id,path,mime,bytes,created_by) VALUES($1,$2,$3,$4,$5,$6,$7)`,
+    [
+      scope.org,
+      scope.branch,
+      id,
+      `${scope.org}/${scope.branch}/${id}.${ext}`,
+      mime,
+      clean.length,
+      scope.member,
+    ],
+  );
   await audit(pool(), scope, scope.member, "image.uploaded", id, { bytes: clean.length });
   return { id, url: `/api/v1/media/${id}` };
 }
 
 export async function readMenuImage(id: string) {
-  const r = await one<{ path: string; mime: string }>(pool(), `SELECT path,mime FROM menu_images WHERE id=$1`, [id]);
+  const r = await one<{ path: string; mime: string }>(
+    pool(),
+    `SELECT path,mime FROM menu_images WHERE id=$1`,
+    [id],
+  );
   if (!r) throw notFound("تصویر");
   const file = path.join(storageDir(), r.path);
   return { body: await fs.readFile(file), mime: r.mime };

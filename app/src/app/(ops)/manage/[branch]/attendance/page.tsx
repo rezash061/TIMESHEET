@@ -6,15 +6,46 @@ import { ApproveEntry, DecideCorrection } from "./actions";
 
 export const metadata = { title: "کارکرد و اصلاحات" };
 
-type Entry = { id: string; person: string; name: string; started: string; ended: string | null; state: string; flags: string[]; approvedAt: string | null; rev: number; netSec: number | null; shiftStart: string | null; shiftEnd: string | null };
-type Corr = { id: string; state: string; reason: string; before: { started: string; ended: string | null }; proposed: { started: string; ended: string }; name: string; rev: number; created: string };
+type Entry = {
+  id: string;
+  person: string;
+  name: string;
+  started: string;
+  ended: string | null;
+  state: string;
+  flags: string[];
+  approvedAt: string | null;
+  rev: number;
+  netSec: number | null;
+  shiftStart: string | null;
+  shiftEnd: string | null;
+};
+type Corr = {
+  id: string;
+  state: string;
+  reason: string;
+  before: { started: string; ended: string | null };
+  proposed: { started: string; ended: string };
+  name: string;
+  rev: number;
+  created: string;
+};
 
-export default async function Attendance({ params, searchParams }: { params: Promise<{ branch: string }>; searchParams: Promise<{ from?: string }> }) {
+export default async function Attendance({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ branch: string }>;
+  searchParams: Promise<{ from?: string }>;
+}) {
   const { branch } = await params;
   const sp = await searchParams;
   const { scope } = await pageScope(branch, "manager");
   const z = scope.zone;
-  const from = sp.from && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : weekStartOf(todayIn(z), scope.policy.weekStart);
+  const from =
+    sp.from && /^\d{4}-\d{2}-\d{2}$/.test(sp.from)
+      ? sp.from
+      : weekStartOf(todayIn(z), scope.policy.weekStart);
   const until = addDays(from, 7);
   const [entries, corr, report] = await Promise.all([
     listAttendance(scope, from, until) as Promise<Entry[]>,
@@ -35,7 +66,8 @@ export default async function Attendance({ params, searchParams }: { params: Pro
         <div>
           <h1>کارکرد و اصلاحات</h1>
           <p>
-            {faDay(from)} تا {faDay(addDays(until, -1), { year: true })} · رکورد باز از جمع ساعت کنار گذاشته می‌شود.
+            {faDay(from)} تا {faDay(addDays(until, -1), { year: true })} · رکورد باز از جمع ساعت کنار گذاشته
+            می‌شود.
           </p>
         </div>
         <div className="row wrap">
@@ -45,7 +77,11 @@ export default async function Attendance({ params, searchParams }: { params: Pro
           <a className="btn outline" href={`?from=${addDays(from, 7)}`}>
             هفتهٔ بعد
           </a>
-          <a className="btn primary" href={`/api/v1/branches/${branch}/reports/time.csv?from=${from}&until=${until}`} download>
+          <a
+            className="btn primary"
+            href={`/api/v1/branches/${branch}/reports/time.csv?from=${from}&until=${until}`}
+            download
+          >
             خروجی CSV
           </a>
         </div>
@@ -58,15 +94,18 @@ export default async function Attendance({ params, searchParams }: { params: Pro
           </div>
           <div className="pad">
             {corr.map((k) => {
-              const min = (new Date(k.proposed.ended).getTime() - new Date(k.proposed.started).getTime()) / 60000;
+              const min =
+                (new Date(k.proposed.ended).getTime() - new Date(k.proposed.started).getTime()) / 60000;
               return (
                 <div key={k.id} className="task stack-s">
                   <b>{k.name}</b>
                   <small>
-                    ثبت‌شده: ورود {faDateTime(k.before.started, z)} · خروج {k.before.ended ? faTime(k.before.ended, z) : "ثبت نشده"}
+                    ثبت‌شده: ورود {faDateTime(k.before.started, z)} · خروج{" "}
+                    {k.before.ended ? faTime(k.before.ended, z) : "ثبت نشده"}
                   </small>
                   <small>
-                    پیشنهادی: ورود {faDateTime(k.proposed.started, z)} · خروج {faTime(k.proposed.ended, z)} · مدت {faDuration(min)}
+                    پیشنهادی: ورود {faDateTime(k.proposed.started, z)} · خروج {faTime(k.proposed.ended, z)} ·
+                    مدت {faDuration(min)}
                   </small>
                   <small className="sub">علت: {k.reason}</small>
                   <DecideCorrection branch={branch} id={k.id} rev={k.rev} />
@@ -129,15 +168,27 @@ export default async function Attendance({ params, searchParams }: { params: Pro
                 {entries.map((e) => (
                   <tr key={e.id}>
                     <td>{e.name}</td>
-                    <td>{e.shiftStart ? `${faTime(e.shiftStart, z)}–${faTime(e.shiftEnd!, z)}` : "خارج از برنامه"}</td>
+                    <td>
+                      {e.shiftStart
+                        ? `${faTime(e.shiftStart, z)}–${faTime(e.shiftEnd!, z)}`
+                        : "خارج از برنامه"}
+                    </td>
                     <td>{faDateTime(e.started, z)}</td>
                     <td>{e.ended ? faTime(e.ended, z) : <span className="badge orange">ثبت نشده</span>}</td>
                     <td>{e.netSec != null ? faDuration(e.netSec / 60) : "—"}</td>
                     <td>
-                      {e.approvedAt ? <span className="badge green">تأییدشده</span> : e.ended ? <span className="badge gray">در انتظار تأیید</span> : <span className="badge orange">باز</span>}
+                      {e.approvedAt ? (
+                        <span className="badge green">تأییدشده</span>
+                      ) : e.ended ? (
+                        <span className="badge gray">در انتظار تأیید</span>
+                      ) : (
+                        <span className="badge orange">باز</span>
+                      )}
                       {e.flags.includes("missing_out") && <span className="badge rose">خروج فراموش‌شده</span>}
                     </td>
-                    <td>{!e.approvedAt && e.ended && <ApproveEntry branch={branch} id={e.id} rev={e.rev} />}</td>
+                    <td>
+                      {!e.approvedAt && e.ended && <ApproveEntry branch={branch} id={e.id} rev={e.rev} />}
+                    </td>
                   </tr>
                 ))}
               </tbody>

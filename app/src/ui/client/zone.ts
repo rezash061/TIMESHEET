@@ -5,7 +5,15 @@ export function zonedToIso(date: string, time: string, zone: string): string {
   const guess = Date.UTC(y, m - 1, d, hh, mm);
   const off = (t: number) => {
     const p = Object.fromEntries(
-      new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: zone,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
         .formatToParts(new Date(t))
         .map((x) => [x.type, x.value]),
     );
@@ -18,7 +26,15 @@ export function zonedToIso(date: string, time: string, zone: string): string {
 
 export function isoToZoned(iso: string, zone: string): { date: string; time: string } {
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    })
       .formatToParts(new Date(iso))
       .map((x) => [x.type, x.value]),
   );

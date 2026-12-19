@@ -11,5 +11,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
   const { scope } = await staffScope();
   if (!can(scope, "orders.manage")) notFound();
   const orders = JSON.parse(JSON.stringify(await branchOrders(scope, tab))) as QueueOrder[];
-  return <OrderQueue branch={scope.branch} tab={tab} orders={orders} detailBase="/me/queue" canCancel={false} />;
+  return (
+    <OrderQueue branch={scope.branch} tab={tab} orders={orders} detailBase="/me/queue" canCancel={false} />
+  );
 }

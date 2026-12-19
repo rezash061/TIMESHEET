@@ -9,7 +9,17 @@ import { OfferReply } from "./reply";
 
 export const metadata = { title: "پیشنهاد شیفت" };
 
-type O = { id: string; state: string; expires: string; start: string; end: string; skill: string; label: string; breakMin: number; weekMin: number };
+type O = {
+  id: string;
+  state: string;
+  expires: string;
+  start: string;
+  end: string;
+  skill: string;
+  label: string;
+  breakMin: number;
+  weekMin: number;
+};
 
 export default async function Offer({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -29,12 +39,15 @@ export default async function Offer({ params }: { params: Promise<{ id: string }
           {faDay(localDate(new Date(o.start), scope.zone), { weekday: true })} · {o.label}
         </h1>
         <p>
-          {faTime(o.start, scope.zone)} تا {faTime(o.end, scope.zone)} · {o.skill} · استراحت {faDigits(o.breakMin)} دقیقه
+          {faTime(o.start, scope.zone)} تا {faTime(o.end, scope.zone)} · {o.skill} · استراحت{" "}
+          {faDigits(o.breakMin)} دقیقه
         </p>
-        <p className="sub">
-          ساعات این هفتهٔ شما پس از پذیرش: {faHours(Number(o.weekMin) + dur)} ساعت
+        <p className="sub">ساعات این هفتهٔ شما پس از پذیرش: {faHours(Number(o.weekMin) + dur)} ساعت</p>
+        <p className={`banner ${live ? "info" : "warn"}`}>
+          {live
+            ? `مهلت پاسخ تا ${faDateTime(o.expires, scope.zone)}. اولین پذیرش معتبر جایگاه را پر می‌کند.`
+            : "این پیشنهاد دیگر فعال نیست."}
         </p>
-        <p className={`banner ${live ? "info" : "warn"}`}>{live ? `مهلت پاسخ تا ${faDateTime(o.expires, scope.zone)}. اولین پذیرش معتبر جایگاه را پر می‌کند.` : "این پیشنهاد دیگر فعال نیست."}</p>
         {live && <OfferReply branch={scope.branch} id={o.id} />}
       </section>
     </div>

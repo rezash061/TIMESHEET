@@ -8,18 +8,36 @@ import { slotKey } from "../domain/normalize";
 export type BranchCtx = { org: string; branch: string; zone: string; policy: BranchPolicy };
 
 export async function ensureWeek(db: Db, s: BranchCtx, firstDay: string) {
-  await q(db, `INSERT INTO weeks(org,branch,first_day) VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, [s.org, s.branch, firstDay]);
-  return (await one<{ id: string; rev: number }>(db, `SELECT id,rev FROM weeks WHERE org=$1 AND branch=$2 AND first_day=$3`, [
+  await q(db, `INSERT INTO weeks(org,branch,first_day) VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, [
     s.org,
     s.branch,
     firstDay,
-  ]))!;
+  ]);
+  return (await one<{ id: string; rev: number }>(
+    db,
+    `SELECT id,rev FROM weeks WHERE org=$1 AND branch=$2 AND first_day=$3`,
+    [s.org, s.branch, firstDay],
+  ))!;
 }
 
-export async function loadTemplates(db: Db, s: BranchCtx, from: string, until: string): Promise<TemplateIn[]> {
+export async function loadTemplates(
+  db: Db,
+  s: BranchCtx,
+  from: string,
+  until: string,
+): Promise<TemplateIn[]> {
   const rows = await q<{
-    id: string; weekday: number; vf: string; vu: string | null; label: string; starts: number; ends: number;
-    next_day: boolean; break_min: number; rev: number; needs: { skill: string; qty: number }[] | null;
+    id: string;
+    weekday: number;
+    vf: string;
+    vu: string | null;
+    label: string;
+    starts: number;
+    ends: number;
+    next_day: boolean;
+    break_min: number;
+    rev: number;
+    needs: { skill: string; qty: number }[] | null;
   }>(
     db,
     `SELECT t.id,t.weekday,lower(t.valid)::text AS vf,upper(t.valid)::text AS vu,t.label,
@@ -32,8 +50,17 @@ export async function loadTemplates(db: Db, s: BranchCtx, from: string, until: s
     [s.org, s.branch, from, until],
   );
   return rows.map((r) => ({
-    id: r.id, weekday: r.weekday, validFrom: r.vf, validUntil: r.vu, label: r.label, starts: r.starts, ends: r.ends,
-    nextDay: r.next_day, breakMin: r.break_min, rev: r.rev, needs: r.needs ?? [],
+    id: r.id,
+    weekday: r.weekday,
+    validFrom: r.vf,
+    validUntil: r.vu,
+    label: r.label,
+    starts: r.starts,
+    ends: r.ends,
+    nextDay: r.next_day,
+    breakMin: r.break_min,
+    rev: r.rev,
+    needs: r.needs ?? [],
   }));
 }
 
@@ -45,8 +72,22 @@ export async function loadChanges(db: Db, s: BranchCtx, from: string, until: str
   );
 }
 
-export async function loadPeriods(db: Db, s: BranchCtx, from: string, until: string, person?: string): Promise<(PeriodIn & { id: string })[]> {
-  const rows = await q<{ id: string; person: string; vf: string; vu: string; default_open: boolean; confirmed: boolean; rules: PeriodIn["rules"] | null }>(
+export async function loadPeriods(
+  db: Db,
+  s: BranchCtx,
+  from: string,
+  until: string,
+  person?: string,
+): Promise<(PeriodIn & { id: string })[]> {
+  const rows = await q<{
+    id: string;
+    person: string;
+    vf: string;
+    vu: string;
+    default_open: boolean;
+    confirmed: boolean;
+    rules: PeriodIn["rules"] | null;
+  }>(
     db,
     `SELECT a.id,a.person,lower(a.valid)::text AS vf,upper(a.valid)::text AS vu,a.default_open,a.confirmed,
             (SELECT json_agg(json_build_object('weekday',r.weekday,'day',r.day::text,'start',r.start_min,'end',r.end_min,
@@ -56,7 +97,15 @@ export async function loadPeriods(db: Db, s: BranchCtx, from: string, until: str
         AND ($5::uuid IS NULL OR a.person=$5) ORDER BY a.person, lower(a.valid)`,
     [s.org, s.branch, from, until, person ?? null],
   );
-  return rows.map((r) => ({ id: r.id, person: r.person, from: r.vf, until: r.vu, defaultOpen: r.default_open, confirmed: r.confirmed, rules: r.rules ?? [] }));
+  return rows.map((r) => ({
+    id: r.id,
+    person: r.person,
+    from: r.vf,
+    until: r.vu,
+    defaultOpen: r.default_open,
+    confirmed: r.confirmed,
+    rules: r.rules ?? [],
+  }));
 }
 
 /**
@@ -70,7 +119,10 @@ export async function loadWeekInput(
   firstDay: string,
   opts: { baseSchedule?: string | null; lockedSlots?: string[] } = {},
 ) {
-  const br = (await one<{ input_rev: number }>(db, `SELECT input_rev FROM branches WHERE org=$1 AND id=$2`, [s.org, s.branch]))!;
+  const br = (await one<{ input_rev: number }>(db, `SELECT input_rev FROM branches WHERE org=$1 AND id=$2`, [
+    s.org,
+    s.branch,
+  ]))!;
   const week = await ensureWeek(db, s, firstDay);
   const until = addDays(firstDay, 7);
   const anchor = localToUtc(firstDay, 0, s.zone);
@@ -116,7 +168,13 @@ export async function loadWeekInput(
   let base: NormalizeInput["base"];
   let locks: NormalizeInput["locks"];
   if (opts.baseSchedule) {
-    const rows = await q<{ id: string; origin: string; skill: string; ordinal: number; person: string | null }>(
+    const rows = await q<{
+      id: string;
+      origin: string;
+      skill: string;
+      ordinal: number;
+      person: string | null;
+    }>(
       db,
       `SELECT sl.id,sh.origin,sl.skill,sl.ordinal,sl.person FROM slots sl JOIN shifts sh ON sh.org=sl.org AND sh.branch=sl.branch AND sh.id=sl.shift
         WHERE sh.org=$1 AND sh.branch=$2 AND sh.schedule=$3`,
@@ -126,7 +184,10 @@ export async function loadWeekInput(
     const byId = new Map(rows.map((r) => [r.id, r]));
     locks = (opts.lockedSlots ?? []).map((id) => {
       const r = byId.get(id);
-      if (!r || !r.person) throw Object.assign(new Error("lockedSlots must be filled slots of the base schedule"), { code: "LOCK_CONFLICT" });
+      if (!r || !r.person)
+        throw Object.assign(new Error("lockedSlots must be filled slots of the base schedule"), {
+          code: "LOCK_CONFLICT",
+        });
       return { key: slotKey(r.origin, r.skill, r.ordinal), person: r.person };
     });
   } else if (opts.lockedSlots?.length) {
@@ -155,7 +216,22 @@ export async function bumpInputRev(db: Db, s: { org: string; branch: string }) {
 
 /** Current plan of a schedule as solver keys. */
 export async function schedulePlan(db: Db, s: { org: string; branch: string }, schedule: string) {
-  return q<{ id: string; key: string; person: string | null; locked: boolean; shift: string; skill: string; ordinal: number; origin: string; start: Date; end: Date; break_min: number; label: string; local_day: string; extra: boolean }>(
+  return q<{
+    id: string;
+    key: string;
+    person: string | null;
+    locked: boolean;
+    shift: string;
+    skill: string;
+    ordinal: number;
+    origin: string;
+    start: Date;
+    end: Date;
+    break_min: number;
+    label: string;
+    local_day: string;
+    extra: boolean;
+  }>(
     db,
     `SELECT sl.id, sh.origin||'|'||sl.skill||'|'||sl.ordinal AS key, sl.person, sl.locked, sl.shift, sl.skill, sl.ordinal, sh.origin,
             lower(sh.span) AS start, upper(sh.span) AS "end", sh.break_min, sh.label, sh.local_day::text AS local_day, sh.extra

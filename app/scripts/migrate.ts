@@ -13,11 +13,19 @@ export async function migrate(url: string, opts: { reset?: boolean; log?: boolea
       if (process.env.APP_MODE === "production") throw new Error("refusing to reset a production database");
       await c.query("DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;");
     }
-    const ext = await c.query(`SELECT name FROM pg_available_extensions WHERE name IN ('btree_gist','pgcrypto')`);
-    if (ext.rowCount !== 2) throw new Error("PostgreSQL extensions btree_gist and pgcrypto must be available");
-    await c.query(`CREATE TABLE IF NOT EXISTS schema_migrations(name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`);
+    const ext = await c.query(
+      `SELECT name FROM pg_available_extensions WHERE name IN ('btree_gist','pgcrypto')`,
+    );
+    if (ext.rowCount !== 2)
+      throw new Error("PostgreSQL extensions btree_gist and pgcrypto must be available");
+    await c.query(
+      `CREATE TABLE IF NOT EXISTS schema_migrations(name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`,
+    );
     const dir = path.join(process.cwd(), "db", "migrations");
-    const files = fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+    const files = fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith(".sql"))
+      .sort();
     const done = new Set((await c.query(`SELECT name FROM schema_migrations`)).rows.map((r) => r.name));
     for (const f of files) {
       if (done.has(f)) continue;

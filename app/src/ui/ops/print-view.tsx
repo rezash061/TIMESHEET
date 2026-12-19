@@ -16,12 +16,26 @@ type Payload = {
   zone: string;
   total?: number;
   payment?: { state: string; reference: string | null } | null;
-  lines: { qty: number; unit?: number; name: string; variant: string; modifiers: string[]; note: string | null }[];
+  lines: {
+    qty: number;
+    unit?: number;
+    name: string;
+    variant: string;
+    modifiers: string[];
+    note: string | null;
+  }[];
   tracking?: string;
 };
 
 export async function PrintView({ scope, job, back }: { scope: Scope; job: string; back: string }) {
-  const p = (await load(getPrint(scope, job))) as { id: string; state: string; copyNo: number; rev: number; payload: Payload; kind: string };
+  const p = (await load(getPrint(scope, job))) as {
+    id: string;
+    state: string;
+    copyNo: number;
+    rev: number;
+    payload: Payload;
+    kind: string;
+  };
   if (!p) notFound();
   const d = p.payload;
   return (
@@ -36,7 +50,11 @@ export async function PrintView({ scope, job, back }: { scope: Scope; job: strin
       </div>
       <article className="receipt" aria-label="پیش‌نمایش چاپ ۸۰ میلی‌متری">
         {p.copyNo > 1 && <div className="dup">نسخهٔ تکراری · {faDigits(p.copyNo)}</div>}
-        <h2>{d.kind === "receipt" ? d.branch : `برگهٔ ${d.station === "kitchen" ? "آشپزخانه" : d.station === "bar" ? "بار" : d.station}`}</h2>
+        <h2>
+          {d.kind === "receipt"
+            ? d.branch
+            : `برگهٔ ${d.station === "kitchen" ? "آشپزخانه" : d.station === "bar" ? "بار" : d.station}`}
+        </h2>
         <div>
           سفارش #{faDigits(d.number)} · میز {faDigits(d.table ?? "—")}
         </div>
@@ -51,7 +69,9 @@ export async function PrintView({ scope, job, back }: { scope: Scope; job: strin
                   {l.modifiers.length > 0 && <div>+ {l.modifiers.join("، ")}</div>}
                   {l.note && <div>یادداشت: {l.note}</div>}
                 </td>
-                {d.kind === "receipt" && <td style={{ textAlign: "left" }}>{toman((l.unit ?? 0) * l.qty).replace(" تومان", "")}</td>}
+                {d.kind === "receipt" && (
+                  <td style={{ textAlign: "left" }}>{toman((l.unit ?? 0) * l.qty).replace(" تومان", "")}</td>
+                )}
               </tr>
             ))}
           </tbody>

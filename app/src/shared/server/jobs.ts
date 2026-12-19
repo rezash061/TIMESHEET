@@ -54,12 +54,26 @@ export async function claim(kinds?: string[]): Promise<JobRow | undefined> {
   );
 }
 
-async function finish(job: JobRow, state: "done" | "failed" | "queued", result: unknown, error?: string, delaySec = 0) {
+async function finish(
+  job: JobRow,
+  state: "done" | "failed" | "queued",
+  result: unknown,
+  error?: string,
+  delaySec = 0,
+) {
   const r = await q(
     pool(),
     `UPDATE jobs SET state=$4, result=$5, error=$6, lease_until=NULL, run_at=now()+make_interval(secs=>$7), rev=rev+1
       WHERE org=$1 AND id=$2 AND rev=$3 AND state='running' RETURNING 1`,
-    [job.org, job.id, job.rev, state, result === undefined ? null : JSON.stringify(result), error ?? null, delaySec],
+    [
+      job.org,
+      job.id,
+      job.rev,
+      state,
+      result === undefined ? null : JSON.stringify(result),
+      error ?? null,
+      delaySec,
+    ],
   );
   return r.length === 1;
 }
@@ -83,7 +97,8 @@ export async function runJob(job: JobRow) {
   } catch (e) {
     const msg = (e as Error).message ?? String(e);
     const permanent = (e as { permanent?: boolean }).permanent === true;
-    if (!permanent && job.attempts <= BACKOFF.length) await finish(job, "queued", null, msg, BACKOFF[job.attempts - 1]);
+    if (!permanent && job.attempts <= BACKOFF.length)
+      await finish(job, "queued", null, msg, BACKOFF[job.attempts - 1]);
     else await finish(job, "failed", (e as { result?: unknown }).result ?? null, msg);
   } finally {
     clearInterval(timer);

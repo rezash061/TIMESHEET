@@ -8,14 +8,20 @@ export const metadata = { title: "تنظیمات شعبه" };
 export default async function SettingsPage({ params }: { params: Promise<{ branch: string }> }) {
   const { branch } = await params;
   const { scope } = await pageScope(branch, "manager");
-  const s = JSON.parse(JSON.stringify(await getSettings(scope))) as Settings & { subscription: string; subscriptionUntil: string; plan: string; orgName: string };
+  const s = JSON.parse(JSON.stringify(await getSettings(scope))) as Settings & {
+    subscription: string;
+    subscriptionUntil: string;
+    plan: string;
+    orgName: string;
+  };
   const rd = s.readiness;
   return (
     <>
       <div className="title">
         <h1>تنظیمات شعبه</h1>
         <p>
-          {s.orgName} · اشتراک {s.plan} ({s.subscription === "trial" ? "آزمایشی" : s.subscription}) تا {faDateTime(s.subscriptionUntil, scope.zone)}
+          {s.orgName} · اشتراک {s.plan} ({s.subscription === "trial" ? "آزمایشی" : s.subscription}) تا{" "}
+          {faDateTime(s.subscriptionUntil, scope.zone)}
         </p>
       </div>
       <div className="cols">

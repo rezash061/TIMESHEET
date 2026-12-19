@@ -6,7 +6,10 @@ export default defineConfig({
   resolve: { alias },
   test: {
     projects: [
-      { resolve: { alias }, test: { name: "unit", include: ["tests/unit/**/*.test.ts"], environment: "node" } },
+      {
+        resolve: { alias },
+        test: { name: "unit", include: ["tests/unit/**/*.test.ts"], environment: "node" },
+      },
       {
         resolve: { alias },
         test: {
@@ -21,7 +24,12 @@ export default defineConfig({
       },
       {
         resolve: { alias },
-        test: { name: "contract", include: ["tests/contract/**/*.test.ts"], environment: "node", testTimeout: 30000 },
+        test: {
+          name: "contract",
+          include: ["tests/contract/**/*.test.ts"],
+          environment: "node",
+          testTimeout: 30000,
+        },
       },
     ],
   },

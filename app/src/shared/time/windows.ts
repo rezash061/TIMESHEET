@@ -9,7 +9,11 @@ export function isOpen(windows: Window[], zone: string, now: Date = new Date()) 
   const min = localMinute(now, zone);
   const wd = weekdayOf(day);
   const yd = (wd + 6) % 7;
-  return windows.some((w) => (w.weekday === wd && w.start <= min && min < w.end) || (w.weekday === yd && w.end > 1440 && min < w.end - 1440));
+  return windows.some(
+    (w) =>
+      (w.weekday === wd && w.start <= min && min < w.end) ||
+      (w.weekday === yd && w.end > 1440 && min < w.end - 1440),
+  );
 }
 
 /** Next opening instant within 8 days, or null. */

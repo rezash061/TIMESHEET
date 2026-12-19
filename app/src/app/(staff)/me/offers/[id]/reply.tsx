@@ -19,7 +19,13 @@ export function OfferReply({ branch, id }: { branch: string; id: string }) {
       >
         پذیرش شیفت
       </Act>
-      <Act path={path} body={{ accept: false }} opts={{ idem: true }} className="btn outline big" done="پیشنهاد رد شد">
+      <Act
+        path={path}
+        body={{ accept: false }}
+        opts={{ idem: true }}
+        className="btn outline big"
+        done="پیشنهاد رد شد"
+      >
         نمی‌توانم
       </Act>
     </div>

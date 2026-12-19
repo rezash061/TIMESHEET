@@ -8,20 +8,24 @@ import type { Session } from "@/shared/server/session";
 import { isValidZone } from "@/shared/time/zone";
 import { bumpInputRev } from "@/modules/scheduling/infra/repository";
 
-export const WindowSchema = z.object({
-  weekday: z.number().int().min(0).max(6),
-  start: z.number().int().min(0).max(1439),
-  end: z.number().int().min(1).max(2880),
-}).refine((w) => w.end > w.start, "پایان باید بعد از شروع باشد");
+export const WindowSchema = z
+  .object({
+    weekday: z.number().int().min(0).max(6),
+    start: z.number().int().min(0).max(1439),
+    end: z.number().int().min(1).max(2880),
+  })
+  .refine((w) => w.end > w.start, "پایان باید بعد از شروع باشد");
 
-export const PolicySchema = z.object({
-  weekStart: z.number().int().min(0).max(6),
-  cutoffMin: z.number().int().min(0).max(720),
-  defaultRestMin: z.number().int().min(0).max(1440),
-  offerTtlMin: z.number().int().min(5).max(10080),
-  stepUp: z.object({ clock: z.boolean(), refund: z.boolean() }),
-  hardNight: z.tuple([z.number().int().min(0).max(1439), z.number().int().min(0).max(1439)]),
-}).partial();
+export const PolicySchema = z
+  .object({
+    weekStart: z.number().int().min(0).max(6),
+    cutoffMin: z.number().int().min(0).max(720),
+    defaultRestMin: z.number().int().min(0).max(1440),
+    offerTtlMin: z.number().int().min(5).max(10080),
+    stepUp: z.object({ clock: z.boolean(), refund: z.boolean() }),
+    hardNight: z.tuple([z.number().int().min(0).max(1439), z.number().int().min(0).max(1439)]),
+  })
+  .partial();
 
 export const OrgCreate = z.object({
   name: z.string().trim().min(2).max(80),
@@ -37,14 +41,27 @@ export async function createOrganization(session: Session, body: z.infer<typeof 
   return tx(async (c) => {
     const taken = await one(c, `SELECT 1 FROM branches WHERE slug=$1`, [body.branch.slug]);
     if (taken) throw new AppError("CONFLICT", "این شناسه قبلاً استفاده شده است", { field: "branch.slug" });
-    const org = (await one<{ id: string }>(c, `INSERT INTO organizations(name) VALUES($1) RETURNING id`, [body.name]))!;
+    const org = (await one<{ id: string }>(c, `INSERT INTO organizations(name) VALUES($1) RETURNING id`, [
+      body.name,
+    ]))!;
     const br = (await one<{ id: string }>(
       c,
       `INSERT INTO branches(org,name,slug,zone,hours,policy) VALUES($1,$2,$3,$4,$5,$6) RETURNING id`,
-      [org.id, body.branch.name, body.branch.slug, body.branch.zone, JSON.stringify(body.branch.hours), JSON.stringify(DEFAULT_POLICY)],
+      [
+        org.id,
+        body.branch.name,
+        body.branch.slug,
+        body.branch.zone,
+        JSON.stringify(body.branch.hours),
+        JSON.stringify(DEFAULT_POLICY),
+      ],
     ))!;
     // pilot: manual activation — a trial subscription that an operator extends by hand
-    await q(c, `INSERT INTO subscriptions(org,plan,state,until_at) VALUES($1,'pilot','trial',now()+interval '30 days')`, [org.id]);
+    await q(
+      c,
+      `INSERT INTO subscriptions(org,plan,state,until_at) VALUES($1,'pilot','trial',now()+interval '30 days')`,
+      [org.id],
+    );
     const m = (await one<{ id: string }>(
       c,
       `INSERT INTO members(org,branch,account,role,permissions,target_min,max_min,rest_min) VALUES($1,$2,$3,'manager',$4,0,2640,660) RETURNING id`,
@@ -69,12 +86,18 @@ export async function createInvite(scope: Scope, body: z.infer<typeof InviteCrea
       [scope.org, scope.branch, body.email],
     );
     if (existing) throw conflict("این ایمیل قبلاً عضو شعبه است", { member: existing.name });
-    const pending = await one(c, `SELECT 1 FROM invites WHERE org=$1 AND branch=$2 AND email=$3 AND used_at IS NULL AND revoked_at IS NULL AND expires>now()`, [
-      scope.org, scope.branch, body.email,
-    ]);
+    const pending = await one(
+      c,
+      `SELECT 1 FROM invites WHERE org=$1 AND branch=$2 AND email=$3 AND used_at IS NULL AND revoked_at IS NULL AND expires>now()`,
+      [scope.org, scope.branch, body.email],
+    );
     if (pending) throw conflict("دعوت فعال برای این ایمیل وجود دارد");
     if (body.skills.length) {
-      const ok = await q(c, `SELECT id FROM skills WHERE org=$1 AND branch=$2 AND id=ANY($3::uuid[])`, [scope.org, scope.branch, body.skills]);
+      const ok = await q(c, `SELECT id FROM skills WHERE org=$1 AND branch=$2 AND id=ANY($3::uuid[])`, [
+        scope.org,
+        scope.branch,
+        body.skills,
+      ]);
       if (ok.length !== body.skills.length) throw notFound("مهارت");
     }
     const token = randomToken(24);
@@ -85,7 +108,13 @@ export async function createInvite(scope: Scope, body: z.infer<typeof InviteCrea
     ))!;
     await audit(c, scope, scope.member, "invite.created", r.id, { role: body.role });
     // The raw token is returned once so the manager can share the link; only its hash is stored.
-    return { id: r.id, email: body.email, role: body.role, expires: r.expires, link: `/invites/accept?token=${token}` };
+    return {
+      id: r.id,
+      email: body.email,
+      role: body.role,
+      expires: r.expires,
+      link: `/invites/accept?token=${token}`,
+    };
   });
 }
 
@@ -100,13 +129,25 @@ export async function listInvites(scope: Scope) {
 }
 
 export async function revokeInvite(scope: Scope, id: string) {
-  const r = await q(pool(), `UPDATE invites SET revoked_at=now(), rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3 AND used_at IS NULL RETURNING id`, [scope.org, scope.branch, id]);
+  const r = await q(
+    pool(),
+    `UPDATE invites SET revoked_at=now(), rev=rev+1 WHERE org=$1 AND branch=$2 AND id=$3 AND used_at IS NULL RETURNING id`,
+    [scope.org, scope.branch, id],
+  );
   if (!r.length) throw notFound("دعوت");
   return { id, state: "revoked" };
 }
 
 export async function peekInvite(token: string) {
-  return one<{ org: string; branch: string; email: string; role: string; orgName: string; branchName: string; state: string }>(
+  return one<{
+    org: string;
+    branch: string;
+    email: string;
+    role: string;
+    orgName: string;
+    branchName: string;
+    state: string;
+  }>(
     pool(),
     `SELECT i.org,i.branch,i.email,i.role,o.name AS "orgName",b.name AS "branchName",
             CASE WHEN i.used_at IS NOT NULL THEN 'used' WHEN i.revoked_at IS NOT NULL THEN 'revoked' WHEN i.expires<now() THEN 'expired' ELSE 'valid' END AS state
@@ -118,33 +159,81 @@ export async function peekInvite(token: string) {
 /** One-time consumption with matching verified email. Replaying the same accepted token by the same account is idempotent. */
 export async function acceptInvite(session: Session, token: string) {
   return tx(async (c) => {
-    const inv = await one<{ org: string; branch: string; id: string; email: string; role: "manager" | "employee"; skills: string[]; used_at: Date | null; revoked_at: Date | null; expired: boolean; accepted_member: string | null }>(
+    const inv = await one<{
+      org: string;
+      branch: string;
+      id: string;
+      email: string;
+      role: "manager" | "employee";
+      skills: string[];
+      used_at: Date | null;
+      revoked_at: Date | null;
+      expired: boolean;
+      accepted_member: string | null;
+    }>(
       c,
       `SELECT org,branch,id,email,role,skills,used_at,revoked_at,(expires<now()) AS expired,accepted_member FROM invites WHERE token_hash=$1 FOR UPDATE`,
       [sha256(token)],
     );
     if (!inv) throw notFound("دعوت‌نامه");
-    const acc = await one<{ email: string | null; email_verified: boolean }>(c, `SELECT email,email_verified FROM accounts WHERE id=$1`, [session.account]);
+    const acc = await one<{ email: string | null; email_verified: boolean }>(
+      c,
+      `SELECT email,email_verified FROM accounts WHERE id=$1`,
+      [session.account],
+    );
     if (!acc?.email_verified || (acc.email ?? "").toLowerCase() !== inv.email)
-      throw new AppError("FORBIDDEN", "ایمیل تأییدشدهٔ حساب با دعوت‌نامه یکسان نیست", { reason: "EMAIL_MISMATCH" });
+      throw new AppError("FORBIDDEN", "ایمیل تأییدشدهٔ حساب با دعوت‌نامه یکسان نیست", {
+        reason: "EMAIL_MISMATCH",
+      });
     if (inv.used_at) {
-      const mine = await one(c, `SELECT 1 FROM members WHERE org=$1 AND id=$2 AND account=$3`, [inv.org, inv.accepted_member, session.account]);
+      const mine = await one(c, `SELECT 1 FROM members WHERE org=$1 AND id=$2 AND account=$3`, [
+        inv.org,
+        inv.accepted_member,
+        session.account,
+      ]);
       if (mine) return { branch: inv.branch, member: inv.accepted_member, replay: true };
       throw conflict("این دعوت‌نامه قبلاً استفاده شده است", { reason: "USED" });
     }
-    if (inv.revoked_at || inv.expired) throw conflict("دعوت‌نامه منقضی یا باطل شده است", { reason: "EXPIRED" });
-    const already = await one(c, `SELECT 1 FROM members WHERE org=$1 AND branch=$2 AND account=$3`, [inv.org, inv.branch, session.account]);
+    if (inv.revoked_at || inv.expired)
+      throw conflict("دعوت‌نامه منقضی یا باطل شده است", { reason: "EXPIRED" });
+    const already = await one(c, `SELECT 1 FROM members WHERE org=$1 AND branch=$2 AND account=$3`, [
+      inv.org,
+      inv.branch,
+      session.account,
+    ]);
     if (already) throw conflict("شما قبلاً عضو این شعبه هستید");
     const m = (await one<{ id: string }>(
       c,
       `INSERT INTO members(org,branch,account,role,permissions,target_min,max_min,rest_min) VALUES($1,$2,$3,$4,$5,0,2640,660) RETURNING id`,
       [inv.org, inv.branch, session.account, inv.role, inv.role === "manager" ? ALL_PERMISSIONS : []],
     ))!;
-    for (const sk of inv.skills) await q(c, `INSERT INTO qualifications(org,branch,person,skill) VALUES($1,$2,$3,$4)`, [inv.org, inv.branch, m.id, sk]);
-    await q(c, `UPDATE invites SET used_at=now(), accepted_member=$2, rev=rev+1 WHERE org=$1 AND id=$3`, [inv.org, m.id, inv.id]);
+    for (const sk of inv.skills)
+      await q(c, `INSERT INTO qualifications(org,branch,person,skill) VALUES($1,$2,$3,$4)`, [
+        inv.org,
+        inv.branch,
+        m.id,
+        sk,
+      ]);
+    await q(c, `UPDATE invites SET used_at=now(), accepted_member=$2, rev=rev+1 WHERE org=$1 AND id=$3`, [
+      inv.org,
+      m.id,
+      inv.id,
+    ]);
     await bumpInputRev(c, { org: inv.org, branch: inv.branch });
-    const mgr = await q<{ id: string }>(c, `SELECT id FROM members WHERE org=$1 AND branch=$2 AND role='manager' AND active AND id<>$3`, [inv.org, inv.branch, m.id]);
-    for (const x of mgr) await notify(c, inv, x.id, "invite.accepted", { title: "عضو تازه به شعبه پیوست" }, `/manage/${inv.branch}/team`);
+    const mgr = await q<{ id: string }>(
+      c,
+      `SELECT id FROM members WHERE org=$1 AND branch=$2 AND role='manager' AND active AND id<>$3`,
+      [inv.org, inv.branch, m.id],
+    );
+    for (const x of mgr)
+      await notify(
+        c,
+        inv,
+        x.id,
+        "invite.accepted",
+        { title: "عضو تازه به شعبه پیوست" },
+        `/manage/${inv.branch}/team`,
+      );
     await audit(c, inv, m.id, "invite.accepted", inv.id, {});
     return { branch: inv.branch, member: m.id, replay: false };
   });
@@ -163,7 +252,13 @@ export async function getSettings(scope: Scope) {
 }
 
 export async function readiness(scope: { org: string; branch: string }) {
-  const r = await one<{ menu: boolean; tables: boolean; paymentTest: boolean; team: boolean; templates: boolean }>(
+  const r = await one<{
+    menu: boolean;
+    tables: boolean;
+    paymentTest: boolean;
+    team: boolean;
+    templates: boolean;
+  }>(
     pool(),
     `SELECT EXISTS(SELECT 1 FROM menus WHERE org=$1 AND branch=$2 AND state='published') AS menu,
             EXISTS(SELECT 1 FROM cafe_tables WHERE org=$1 AND branch=$2 AND active) AS tables,
@@ -183,25 +278,52 @@ export const SettingsUpdate = z.object({
   address: z.string().max(200).default(""),
   phone: z.string().max(40).default(""),
   ordering: z.boolean(),
-  theme: z.object({ color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), logo: z.string().max(300).optional() }).default({}),
+  theme: z
+    .object({
+      color: z
+        .string()
+        .regex(/^#[0-9a-fA-F]{6}$/)
+        .optional(),
+      logo: z.string().max(300).optional(),
+    })
+    .default({}),
 });
 
 export async function updateSettings(scope: Scope, body: z.infer<typeof SettingsUpdate>, ifMatch?: number) {
   return tx(async (c) => {
-    const cur = await one<{ rev: number; zone: string; policy: Record<string, unknown>; ordering: boolean }>(c, `SELECT rev,zone,policy,ordering FROM branches WHERE org=$1 AND id=$2 FOR UPDATE`, [scope.org, scope.branch]);
-    if (ifMatch !== undefined && ifMatch !== cur!.rev) throw new AppError("STALE_REVISION", "تنظیمات تغییر کرده است", { rev: cur!.rev });
+    const cur = await one<{ rev: number; zone: string; policy: Record<string, unknown>; ordering: boolean }>(
+      c,
+      `SELECT rev,zone,policy,ordering FROM branches WHERE org=$1 AND id=$2 FOR UPDATE`,
+      [scope.org, scope.branch],
+    );
+    if (ifMatch !== undefined && ifMatch !== cur!.rev)
+      throw new AppError("STALE_REVISION", "تنظیمات تغییر کرده است", { rev: cur!.rev });
     if (body.ordering && !cur!.ordering) {
       const rd = await readiness(scope);
       if (!rd.menu || !rd.tables || !rd.paymentTest)
-        throw domain("پیش از فعال‌سازی سفارش، منوی منتشرشده، میز فعال و یک پرداخت آزمایشی موفق لازم است", { readiness: rd });
+        throw domain("پیش از فعال‌سازی سفارش، منوی منتشرشده، میز فعال و یک پرداخت آزمایشی موفق لازم است", {
+          readiness: rd,
+        });
     }
     const policy = { ...DEFAULT_POLICY, ...(cur!.policy as object), ...body.policy };
     const r = await one<{ rev: number }>(
       c,
       `UPDATE branches SET name=$3,zone=$4,hours=$5,policy=$6,address=$7,phone=$8,ordering=$9,theme=$10,rev=rev+1 WHERE org=$1 AND id=$2 RETURNING rev`,
-      [scope.org, scope.branch, body.name, body.zone, JSON.stringify(body.hours), JSON.stringify(policy), body.address, body.phone, body.ordering, JSON.stringify(body.theme)],
+      [
+        scope.org,
+        scope.branch,
+        body.name,
+        body.zone,
+        JSON.stringify(body.hours),
+        JSON.stringify(policy),
+        body.address,
+        body.phone,
+        body.ordering,
+        JSON.stringify(body.theme),
+      ],
     );
-    if (cur!.zone !== body.zone || JSON.stringify(cur!.policy) !== JSON.stringify(policy)) await bumpInputRev(c, scope);
+    if (cur!.zone !== body.zone || JSON.stringify(cur!.policy) !== JSON.stringify(policy))
+      await bumpInputRev(c, scope);
     await audit(c, scope, scope.member, "settings.updated", scope.branch, { ordering: body.ordering });
     return { rev: r!.rev };
   });

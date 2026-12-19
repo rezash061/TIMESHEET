@@ -9,7 +9,13 @@ import { StockToggle, PriceTool } from "./stock";
 
 export const metadata = { title: "قیمت و موجودی" };
 
-type It = { id: string; name: string; state: "available" | "soldout" | "hidden"; rev: number; variants: { id: string; name: string; price: number }[] };
+type It = {
+  id: string;
+  name: string;
+  state: "available" | "soldout" | "hidden";
+  rev: number;
+  variants: { id: string; name: string; price: number }[];
+};
 
 export default async function Stock({ params }: { params: Promise<{ branch: string; id: string }> }) {
   const { branch, id } = await params;
@@ -23,7 +29,9 @@ export default async function Stock({ params }: { params: Promise<{ branch: stri
           ← منوها
         </Link>
         <h1>قیمت و موجودی · {t.name}</h1>
-        <p>تغییر موجودی فوراً در منوی مشتری دیده می‌شود. سبدهای باز در زمان پرداخت دوباره قیمت‌گذاری می‌شوند.</p>
+        <p>
+          تغییر موجودی فوراً در منوی مشتری دیده می‌شود. سبدهای باز در زمان پرداخت دوباره قیمت‌گذاری می‌شوند.
+        </p>
       </div>
       <div className="cols">
         <section className="card">
@@ -38,7 +46,9 @@ export default async function Stock({ params }: { params: Promise<{ branch: stri
                     <span>
                       <b>{i.name}</b>
                       <br />
-                      <small className="sub">{i.variants.map((v) => `${v.name} ${toman(v.price)}`).join(" · ")}</small>
+                      <small className="sub">
+                        {i.variants.map((v) => `${v.name} ${toman(v.price)}`).join(" · ")}
+                      </small>
                     </span>
                     <StockToggle branch={branch} id={i.id} state={i.state} rev={i.rev} />
                   </li>

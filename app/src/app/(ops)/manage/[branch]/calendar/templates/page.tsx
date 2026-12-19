@@ -6,12 +6,27 @@ import { TemplateEditor, ArchiveTemplate } from "./editor";
 
 export const metadata = { title: "الگوی شیفت" };
 
-type T = { id: string; weekday: number; validFrom: string; validUntil: string | null; label: string; starts: string; ends: string; nextDay: boolean; breakMin: number; rev: number; needs: { skill: string; qty: number; name: string }[] };
+type T = {
+  id: string;
+  weekday: number;
+  validFrom: string;
+  validUntil: string | null;
+  label: string;
+  starts: string;
+  ends: string;
+  nextDay: boolean;
+  breakMin: number;
+  rev: number;
+  needs: { skill: string; qty: number; name: string }[];
+};
 
 export default async function Templates({ params }: { params: Promise<{ branch: string }> }) {
   const { branch } = await params;
   const { scope } = await pageScope(branch, "manager");
-  const [ts, skills] = await Promise.all([listTemplates(scope) as Promise<T[]>, listSkills(scope) as Promise<{ id: string; name: string }[]>]);
+  const [ts, skills] = await Promise.all([
+    listTemplates(scope) as Promise<T[]>,
+    listSkills(scope) as Promise<{ id: string; name: string }[]>,
+  ]);
   const today = todayIn(scope.zone);
   const sk = skills.map((s) => ({ id: s.id, name: s.name }));
   return (
@@ -41,7 +56,8 @@ export default async function Templates({ params }: { params: Promise<{ branch: 
                       {t.nextDay && " (روز بعد)"}
                       <br />
                       <small className="sub">
-                        {t.needs.map((n) => `${n.name} ×${faDigits(n.qty)}`).join("، ")} · استراحت {faDigits(t.breakMin)} دقیقه · از {faDay(t.validFrom)}
+                        {t.needs.map((n) => `${n.name} ×${faDigits(n.qty)}`).join("، ")} · استراحت{" "}
+                        {faDigits(t.breakMin)} دقیقه · از {faDay(t.validFrom)}
                         {t.validUntil ? ` تا ${faDay(t.validUntil)}` : ""}
                       </small>
                     </span>

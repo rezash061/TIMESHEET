@@ -26,7 +26,9 @@ export default async function Accept({ searchParams }: { searchParams: Promise<{
           <h1>پذیرش دعوت</h1>
         </div>
         {!inv ? (
-          <p className="banner err">دعوت‌نامه پیدا نشد. پیوند را کامل باز کنید یا از مدیر شعبه بخواهید دوباره بفرستد.</p>
+          <p className="banner err">
+            دعوت‌نامه پیدا نشد. پیوند را کامل باز کنید یا از مدیر شعبه بخواهید دوباره بفرستد.
+          </p>
         ) : (
           <>
             <div className="box gray">
@@ -47,7 +49,8 @@ export default async function Accept({ searchParams }: { searchParams: Promise<{
             ) : (session.email ?? "").toLowerCase() !== inv.email ? (
               <div className="stack">
                 <p className="banner warn">
-                  با حساب <bdi>{session.email}</bdi> وارد شده‌اید، اما دعوت برای <bdi>{inv.email}</bdi> است. با حساب درست وارد شوید.
+                  با حساب <bdi>{session.email}</bdi> وارد شده‌اید، اما دعوت برای <bdi>{inv.email}</bdi> است.
+                  با حساب درست وارد شوید.
                 </p>
               </div>
             ) : (

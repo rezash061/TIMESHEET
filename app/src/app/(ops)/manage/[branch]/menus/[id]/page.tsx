@@ -12,6 +12,11 @@ export default async function MenuPage({ params }: { params: Promise<{ branch: s
   if (!isUuid(id)) notFound();
   const { scope } = await pageScope(branch, "manager");
   const t = await load(readTree(pool(), scope, id));
-  const tree = JSON.parse(JSON.stringify(t)) as Tree & { id: string; state: string; rev: number; version: number };
+  const tree = JSON.parse(JSON.stringify(t)) as Tree & {
+    id: string;
+    state: string;
+    rev: number;
+    version: number;
+  };
   return <MenuEditor key={tree.rev} branch={branch} initial={tree} />;
 }

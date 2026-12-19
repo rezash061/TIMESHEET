@@ -37,7 +37,11 @@ export default async function Track({ params }: { params: Promise<{ id: string }
       ) : o.state === "cancelled" ? (
         <section className="card pad stack-s">
           <p className="banner err">سفارش لغو شد. {o.cancelReason}</p>
-          {o.refund && <p className="box blue">استرداد {o.refund.state === "confirmed" ? "انجام شد" : "در جریان است"}.</p>}
+          {o.refund && (
+            <p className="box blue">
+              استرداد {o.refund.state === "confirmed" ? "انجام شد" : "در جریان است"}.
+            </p>
+          )}
         </section>
       ) : (
         <section className="card pad" aria-live="polite">

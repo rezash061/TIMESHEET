@@ -12,7 +12,15 @@ export default async function ItemPage({ params }: { params: Promise<{ slug: str
   for (const m of menu.menus)
     for (const c of m.categories) {
       const it = c.items.find((x) => x.id === id);
-      if (it) return <ItemSheet slug={slug} menu={{ id: m.id, rev: m.rev, active: m.active }} item={it} accepting={menu.accepting} />;
+      if (it)
+        return (
+          <ItemSheet
+            slug={slug}
+            menu={{ id: m.id, rev: m.rev, active: m.active }}
+            item={it}
+            accepting={menu.accepting}
+          />
+        );
     }
   notFound();
 }

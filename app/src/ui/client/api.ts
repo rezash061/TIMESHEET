@@ -17,10 +17,20 @@ function csrf() {
   return m ? decodeURIComponent(m[1]) : "";
 }
 
-export type CallOpts = { idem?: boolean | string; rev?: number; signal?: AbortSignal; headers?: Record<string, string> };
+export type CallOpts = {
+  idem?: boolean | string;
+  rev?: number;
+  signal?: AbortSignal;
+  headers?: Record<string, string>;
+};
 
 /** Same-origin JSON call with CSRF header, optional Idempotency-Key and If-Match. */
-export async function call<T = unknown>(method: string, path: string, body?: unknown, opts: CallOpts = {}): Promise<T> {
+export async function call<T = unknown>(
+  method: string,
+  path: string,
+  body?: unknown,
+  opts: CallOpts = {},
+): Promise<T> {
   const headers: Record<string, string> = { accept: "application/json", ...opts.headers };
   if (method !== "GET") headers["x-csrf-token"] = csrf();
   if (body !== undefined) headers["content-type"] = "application/json";

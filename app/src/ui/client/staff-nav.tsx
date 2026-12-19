@@ -23,7 +23,13 @@ export function StaffNav({ unread }: { unread: number }) {
             <Icon name={icon} />
             {label}
             {href === "/me/notices" && unread > 0 && <span className="sr-only">({unread} خوانده‌نشده)</span>}
-            {href === "/me/notices" && unread > 0 && <i className="dot" style={{ position: "absolute", marginRight: 22, marginTop: -26, background: "#c47a27" }} aria-hidden="true" />}
+            {href === "/me/notices" && unread > 0 && (
+              <i
+                className="dot"
+                style={{ position: "absolute", marginRight: 22, marginTop: -26, background: "#c47a27" }}
+                aria-hidden="true"
+              />
+            )}
           </Link>
         );
       })}

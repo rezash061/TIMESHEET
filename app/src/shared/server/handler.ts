@@ -4,11 +4,26 @@ import { z } from "zod";
 import { config } from "./config";
 import { AppError, fromPg } from "./errors";
 import { one, pool, q } from "./db";
-import { branchScope, isUuid, type Permission, type Scope, requireManager, requirePermission } from "./authorize";
+import {
+  branchScope,
+  isUuid,
+  type Permission,
+  type Scope,
+  requireManager,
+  requirePermission,
+} from "./authorize";
 import { readSessionFromToken, SID, GUEST, type Session } from "./session";
 import { canonical, safeEqual, sha256 } from "./crypto";
 
-export type Guest = { id: string; org: string; branch: string; desk: string; nonceHash: string; codeGen: number; expired: boolean };
+export type Guest = {
+  id: string;
+  org: string;
+  branch: string;
+  desk: string;
+  nonceHash: string;
+  codeGen: number;
+  expired: boolean;
+};
 
 type Auth = "public" | "guest" | "session" | "member" | "manager" | "internal";
 
@@ -53,7 +68,8 @@ function errorResponse(e: unknown, traceId: string) {
     err = fromPg(e) ?? new AppError("UNAVAILABLE", "خطای موقت سرور؛ دوباره تلاش کنید");
     if (!fromPg(e)) console.error(`[api] trace=${traceId}`, e);
   }
-  if (err.status >= 500 || err.code === "FORBIDDEN") console.warn(`[api] trace=${traceId} ${err.code} ${err.message}`);
+  if (err.status >= 500 || err.code === "FORBIDDEN")
+    console.warn(`[api] trace=${traceId} ${err.code} ${err.message}`);
   return NextResponse.json(
     { error: { code: err.code, message: err.message, detail: err.detail, traceId } },
     { status: err.status, headers: { "x-trace-id": traceId, "cache-control": "no-store" } },
@@ -65,16 +81,28 @@ function checkOrigin(req: NextRequest) {
   const origin = req.headers.get("origin");
   const allowed = config().APP_ORIGIN.replace(/\/$/, "");
   if (origin) {
-    if (origin !== allowed && origin !== req.nextUrl.origin) throw new AppError("FORBIDDEN", "مبدأ درخواست مجاز نیست");
+    if (origin !== allowed && origin !== req.nextUrl.origin)
+      throw new AppError("FORBIDDEN", "مبدأ درخواست مجاز نیست");
     return;
   }
   const site = req.headers.get("sec-fetch-site");
-  if (site && site !== "same-origin" && site !== "none") throw new AppError("FORBIDDEN", "مبدأ درخواست مجاز نیست");
+  if (site && site !== "same-origin" && site !== "none")
+    throw new AppError("FORBIDDEN", "مبدأ درخواست مجاز نیست");
 }
 
 export async function readGuest(token: string | undefined): Promise<Guest | undefined> {
   if (!token || token.length > 100) return undefined;
-  const r = await one<{ id: string; org: string; branch: string; desk: string; nonce_hash: string; code_gen: number; expired: boolean; table_gen: number; active: boolean }>(
+  const r = await one<{
+    id: string;
+    org: string;
+    branch: string;
+    desk: string;
+    nonce_hash: string;
+    code_gen: number;
+    expired: boolean;
+    table_gen: number;
+    active: boolean;
+  }>(
     pool(),
     `SELECT g.id,g.org,g.branch,g.desk,g.nonce_hash,g.code_gen,(g.expires<now()) AS expired,t.code_gen AS table_gen,t.active
        FROM guest_sessions g JOIN cafe_tables t ON t.org=g.org AND t.branch=g.branch AND t.id=g.desk WHERE g.nonce_hash=$1`,
@@ -120,23 +148,31 @@ export function api<B = undefined>(opts: Opts<B>, fn: (ctx: Ctx<B>) => Promise<u
 
       if (opts.auth === "internal") {
         const auth = req.headers.get("authorization") ?? "";
-        if (!safeEqual(auth, `Bearer ${config().TICK_SECRET}`)) throw new AppError("UNAUTHENTICATED", "unauthorized");
+        if (!safeEqual(auth, `Bearer ${config().TICK_SECRET}`))
+          throw new AppError("UNAUTHENTICATED", "unauthorized");
       } else if (mutating) {
         checkOrigin(req);
       }
 
-      if (opts.rate) await rateLimit(`${clientIp(req)}:${req.nextUrl.pathname.replace(/[0-9a-f-]{36}/g, ":id")}`, opts.rate.limit, opts.rate.windowSec);
+      if (opts.rate)
+        await rateLimit(
+          `${clientIp(req)}:${req.nextUrl.pathname.replace(/[0-9a-f-]{36}/g, ":id")}`,
+          opts.rate.limit,
+          opts.rate.windowSec,
+        );
 
       if (opts.auth === "guest") {
         ctx.guest = await readGuest(req.cookies.get(GUEST)?.value);
-        if (!ctx.guest && !opts.guestOptional) throw new AppError("UNAUTHENTICATED", "نشست میز معتبر نیست؛ QR میز را دوباره اسکن کنید");
+        if (!ctx.guest && !opts.guestOptional)
+          throw new AppError("UNAUTHENTICATED", "نشست میز معتبر نیست؛ QR میز را دوباره اسکن کنید");
       }
       if (opts.auth === "session" || opts.auth === "member" || opts.auth === "manager") {
         ctx.session = await readSessionFromToken(req.cookies.get(SID)?.value);
         if (!ctx.session) throw new AppError("UNAUTHENTICATED", "نشست منقضی شده است؛ دوباره وارد شوید");
         if (mutating) {
           const h = req.headers.get("x-csrf-token") ?? "";
-          if (!safeEqual(h, ctx.session.csrf)) throw new AppError("FORBIDDEN", "توکن امنیتی نامعتبر است؛ صفحه را تازه کنید");
+          if (!safeEqual(h, ctx.session.csrf))
+            throw new AppError("FORBIDDEN", "توکن امنیتی نامعتبر است؛ صفحه را تازه کنید");
         }
         if (opts.auth !== "session") {
           ctx.scope = await branchScope(pool(), ctx.session.account, params.branch);
@@ -170,7 +206,8 @@ export function api<B = undefined>(opts: Opts<B>, fn: (ctx: Ctx<B>) => Promise<u
         const key = req.headers.get("idempotency-key") ?? "";
         if (!isUuid(key)) throw new AppError("BAD_REQUEST", "Idempotency-Key باید UUID باشد");
         ctx.idemKey = key;
-        const principal = ctx.session?.account ?? (ctx.guest ? `guest:${ctx.guest.nonceHash}` : `ip:${clientIp(req)}`);
+        const principal =
+          ctx.session?.account ?? (ctx.guest ? `guest:${ctx.guest.nonceHash}` : `ip:${clientIp(req)}`);
         const routeKey = `${req.method} ${req.nextUrl.pathname}`;
         const digest = sha256(canonical(raw ?? null));
         const claimed = await q(
@@ -190,7 +227,11 @@ export function api<B = undefined>(opts: Opts<B>, fn: (ctx: Ctx<B>) => Promise<u
           if (prev && prev.status > 0)
             return respond(prev.status, prev.response, traceId, { "idempotent-replay": "true" });
           if (prev && !prev.stale) throw new AppError("CONFLICT", "همین درخواست در حال پردازش است");
-          await q(pool(), `UPDATE idempotency SET expires=now()+interval '2 minutes' WHERE principal=$1 AND route=$2 AND key_value=$3`, [principal, routeKey, key]);
+          await q(
+            pool(),
+            `UPDATE idempotency SET expires=now()+interval '2 minutes' WHERE principal=$1 AND route=$2 AND key_value=$3`,
+            [principal, routeKey, key],
+          );
         }
         try {
           const out = await fn(ctx);
@@ -211,7 +252,11 @@ export function api<B = undefined>(opts: Opts<B>, fn: (ctx: Ctx<B>) => Promise<u
               [principal, routeKey, key, err.status, JSON.stringify(body)],
             );
           } else {
-            await q(pool(), `DELETE FROM idempotency WHERE principal=$1 AND route=$2 AND key_value=$3`, [principal, routeKey, key]);
+            await q(pool(), `DELETE FROM idempotency WHERE principal=$1 AND route=$2 AND key_value=$3`, [
+              principal,
+              routeKey,
+              key,
+            ]);
           }
           throw e;
         }
@@ -251,7 +296,9 @@ function unwrap(out: unknown): { status: number; json: unknown } {
 /** Compare the If-Match revision with current rev; throws 412 on mismatch. */
 export function checkRev(ctx: { ifMatch?: number }, current: number) {
   if (ctx.ifMatch !== undefined && ctx.ifMatch !== current)
-    throw new AppError("STALE_REVISION", "این مورد در این فاصله تغییر کرده است؛ نسخهٔ تازه را دریافت کنید", { rev: current });
+    throw new AppError("STALE_REVISION", "این مورد در این فاصله تغییر کرده است؛ نسخهٔ تازه را دریافت کنید", {
+      rev: current,
+    });
 }
 
 export const uuid = z.string().uuid();

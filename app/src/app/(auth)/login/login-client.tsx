@@ -6,7 +6,15 @@ import { call, errorText } from "@/ui/client/api";
 
 type Identity = { id: string; name: string; email: string; memberships: string };
 
-export function LoginClient({ next, oidc, identities }: { next: string; oidc: boolean; identities: Identity[] }) {
+export function LoginClient({
+  next,
+  oidc,
+  identities,
+}: {
+  next: string;
+  oidc: boolean;
+  identities: Identity[];
+}) {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const go = () => location.assign(next);
@@ -14,11 +22,17 @@ export function LoginClient({ next, oidc, identities }: { next: string; oidc: bo
     setErr(null);
     setBusy("passkey");
     try {
-      const o = await call<{ challengeId: string } & Parameters<typeof startAuthentication>[0]["optionsJSON"]>("POST", "/api/auth/passkey", {
+      const o = await call<
+        { challengeId: string } & Parameters<typeof startAuthentication>[0]["optionsJSON"]
+      >("POST", "/api/auth/passkey", {
         phase: "login-options",
       });
       const response = await startAuthentication({ optionsJSON: o });
-      await call("POST", "/api/auth/passkey", { phase: "login-verify", challengeId: o.challengeId, response });
+      await call("POST", "/api/auth/passkey", {
+        phase: "login-verify",
+        challengeId: o.challengeId,
+        response,
+      });
       go();
     } catch (e) {
       setErr((e as Error).name === "NotAllowedError" ? "ورود با کلید عبور لغو شد" : errorText(e));
@@ -46,7 +60,8 @@ export function LoginClient({ next, oidc, identities }: { next: string; oidc: bo
         <section className="stack-s" aria-labelledby="sbx">
           <h2 id="sbx">هویت‌های آزمایشی محلی</h2>
           <p className="sub">
-            فقط در حالت آزمایشی. دسترسی هر هویت از عضویت ثبت‌شده در پایگاه داده می‌آید و انتخاب نقش وجود ندارد.
+            فقط در حالت آزمایشی. دسترسی هر هویت از عضویت ثبت‌شده در پایگاه داده می‌آید و انتخاب نقش وجود
+            ندارد.
           </p>
           <ul className="stack-s plain">
             {identities.map((i) => (

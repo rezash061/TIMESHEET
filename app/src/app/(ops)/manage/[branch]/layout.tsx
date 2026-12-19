@@ -7,7 +7,13 @@ import { TestMode } from "@/ui/server/testmode";
 import { faDay, initials } from "@/ui/format";
 import { todayIn } from "@/shared/time/zone";
 
-export default async function ManagerLayout({ children, params }: { children: React.ReactNode; params: Promise<{ branch: string }> }) {
+export default async function ManagerLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ branch: string }>;
+}) {
   const { branch } = await params;
   const { session, scope } = await pageScope(branch, "manager");
   const base = `/manage/${branch}`;
@@ -43,7 +49,11 @@ export default async function ManagerLayout({ children, params }: { children: Re
         <nav aria-label="بخش‌ها" className="stack-s" style={{ display: "contents" }}>
           <ManagerNav base={base} gaps={c.gaps} />
         </nav>
-        <Link href={`${base}/account`} className="row profile" style={{ marginTop: 12, textDecoration: "none" }}>
+        <Link
+          href={`${base}/account`}
+          className="row profile"
+          style={{ marginTop: 12, textDecoration: "none" }}
+        >
           <span className="avatar">{initials(session.displayName)}</span>
           <span className="navtext">
             <b>{session.displayName}</b>
@@ -63,7 +73,11 @@ export default async function ManagerLayout({ children, params }: { children: Re
             <Icon name="cal" />
             {faDay(todayIn(scope.zone), { weekday: true, year: true })}
           </span>
-          <Link href={base} className={`btn outline ${c.urgent ? "bell" : ""}`} aria-label={`نیاز به رسیدگی: ${c.urgent}`}>
+          <Link
+            href={base}
+            className={`btn outline ${c.urgent ? "bell" : ""}`}
+            aria-label={`نیاز به رسیدگی: ${c.urgent}`}
+          >
             <Icon name="bell" />
             {c.urgent > 0 && <span className="count">{new Intl.NumberFormat("fa-IR").format(c.urgent)}</span>}
           </Link>

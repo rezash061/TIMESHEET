@@ -4,7 +4,21 @@ import { useRouter } from "next/navigation";
 import { Act } from "@/ui/client/kit";
 import { Icon } from "@/ui/icons";
 
-export function GenerateButton({ branch, week, base, locked = [], disabled, label = "ساخت برنامه با چیدمان خودکار" }: { branch: string; week: string; base?: string; locked?: string[]; disabled?: boolean; label?: string }) {
+export function GenerateButton({
+  branch,
+  week,
+  base,
+  locked = [],
+  disabled,
+  label = "ساخت برنامه با چیدمان خودکار",
+}: {
+  branch: string;
+  week: string;
+  base?: string;
+  locked?: string[];
+  disabled?: boolean;
+  label?: string;
+}) {
   const router = useRouter();
   return (
     <Act
@@ -23,7 +37,13 @@ export function GenerateButton({ branch, week, base, locked = [], disabled, labe
 
 export function RemindButton({ branch, members }: { branch: string; members: string[] }) {
   return (
-    <Act path={`/api/v1/branches/${branch}/reminders`} body={{ members }} opts={{ idem: true }} done="یادآوری برای اعضا ارسال شد" className="btn outline">
+    <Act
+      path={`/api/v1/branches/${branch}/reminders`}
+      body={{ members }}
+      opts={{ idem: true }}
+      done="یادآوری برای اعضا ارسال شد"
+      className="btn outline"
+    >
       <Icon name="bell" />
       یادآوری گروهی
     </Act>

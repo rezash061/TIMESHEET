@@ -3,8 +3,21 @@ import { merge, type Span } from "@/shared/time/intervals";
 import type { Person, Slot } from "./types";
 
 export type NeedIn = { skill: string; qty: number };
-export type ShiftPattern = { label: string; starts: number; ends: number; nextDay: boolean; breakMin: number; needs: NeedIn[] };
-export type TemplateIn = ShiftPattern & { id: string; weekday: number; validFrom: string; validUntil: string | null; rev: number };
+export type ShiftPattern = {
+  label: string;
+  starts: number;
+  ends: number;
+  nextDay: boolean;
+  breakMin: number;
+  needs: NeedIn[];
+};
+export type TemplateIn = ShiftPattern & {
+  id: string;
+  weekday: number;
+  validFrom: string;
+  validUntil: string | null;
+  rev: number;
+};
 export type ChangeIn =
   | { id: string; day: string; kind: "closed" | "reopen"; detail: Record<string, unknown> }
   | { id: string; day: string; kind: "extra"; detail: ShiftPattern }
@@ -18,7 +31,14 @@ export type RuleIn = {
   template: string | null;
   templateRev: number | null;
 };
-export type PeriodIn = { person: string; from: string; until: string; defaultOpen: boolean; confirmed: boolean; rules: RuleIn[] };
+export type PeriodIn = {
+  person: string;
+  from: string;
+  until: string;
+  defaultOpen: boolean;
+  confirmed: boolean;
+  rules: RuleIn[];
+};
 export type MemberIn = { id: string; skills: string[]; max: number; target: number; rest: number };
 export type InstantSpan = { person: string; start: Date; end: Date };
 export type ExternalBooking = InstantSpan & { netMin: number };
@@ -68,7 +88,9 @@ function inRange(day: string, from: string, until: string | null) {
 }
 
 /** Expand the week's shifts from templates and dated calendar changes. Throws on contradictory events. */
-export function expandShifts(input: Pick<NormalizeInput, "zone" | "firstDay" | "templates" | "changes">): ShiftMeta[] & { needs?: never } {
+export function expandShifts(
+  input: Pick<NormalizeInput, "zone" | "firstDay" | "templates" | "changes">,
+): ShiftMeta[] & { needs?: never } {
   const out: (ShiftMeta & { needs: NeedIn[] })[] = [];
   for (let d = 0; d < 7; d++) {
     const day = addDays(input.firstDay, d);
@@ -89,16 +111,28 @@ export function expandShifts(input: Pick<NormalizeInput, "zone" | "firstDay" | "
       const end = localToUtc(day, endMin, input.zone);
       const real = (end.getTime() - start.getTime()) / 60000;
       if (p.breakMin >= real) throw new RangeError(`break not shorter than shift on ${day}`);
-      out.push({ origin, day, label: p.label, start, end, breakMin: p.breakMin, template, extra, needs: p.needs });
+      out.push({
+        origin,
+        day,
+        label: p.label,
+        start,
+        end,
+        breakMin: p.breakMin,
+        template,
+        extra,
+        needs: p.needs,
+      });
     };
     if (replace.length) {
       const r = replace[0] as Extract<ChangeIn, { kind: "replace" }>;
       r.detail.shifts.forEach((p, i) => push(p, `${day}:r:${r.id}:${i}`, null, false));
     } else {
       for (const t of input.templates)
-        if (t.weekday === wd && inRange(day, t.validFrom, t.validUntil)) push(t, `${day}:t:${t.id}`, t.id, false);
+        if (t.weekday === wd && inRange(day, t.validFrom, t.validUntil))
+          push(t, `${day}:t:${t.id}`, t.id, false);
     }
-    for (const e of extras) push((e as Extract<ChangeIn, { kind: "extra" }>).detail, `${day}:x:${e.id}`, null, true);
+    for (const e of extras)
+      push((e as Extract<ChangeIn, { kind: "extra" }>).detail, `${day}:x:${e.id}`, null, true);
   }
   return out as ShiftMeta[] & { needs?: never };
 }
@@ -127,11 +161,19 @@ export function normalize(input: NormalizeInput): NormalizeOutput {
   const base = new Map((input.base ?? []).map((b) => [b.key, b.person]));
   const locks = new Map((input.locks ?? []).map((l) => [l.key, l.person]));
   for (const sh of shifts) {
-    const hard = weekdayOf(sh.day) === 6 || touchesNight(sh.start, sh.end, sh.day, input.zone, input.hardNight);
+    const hard =
+      weekdayOf(sh.day) === 6 || touchesNight(sh.start, sh.end, sh.day, input.zone, input.hardNight);
     for (const n of sh.needs)
       for (let ord = 1; ord <= n.qty; ord++) {
         const key = slotKey(sh.origin, n.skill, ord);
-        const s: Slot = { id: key, skill: n.skill, a: rel(sh.start), b: rel(sh.end), pause: sh.breakMin, hard };
+        const s: Slot = {
+          id: key,
+          skill: n.skill,
+          a: rel(sh.start),
+          b: rel(sh.end),
+          pause: sh.breakMin,
+          hard,
+        };
         if (base.has(key)) {
           const old = base.get(key);
           if (old) s.old = old;
@@ -181,7 +223,8 @@ export function normalize(input: NormalizeInput): NormalizeOutput {
           }
           for (let t = r.start; t < r.end; t++) {
             const prev = set.get(t);
-            if (prev && prev !== r.kind) throw new RangeError(`contradictory availability rules for ${m.id} on ${day}`);
+            if (prev && prev !== r.kind)
+              throw new RangeError(`contradictory availability rules for ${m.id} on ${day}`);
             set.set(t, r.kind);
             next[t] = r.kind === "allow";
           }
@@ -202,13 +245,18 @@ export function normalize(input: NormalizeInput): NormalizeOutput {
         }
       }
       for (const r of period.rules) {
-        if ((r.kind === "prefer" || r.kind === "avoid") && (r.day === day || (r.day === null && r.weekday === wd)))
+        if (
+          (r.kind === "prefer" || r.kind === "avoid") &&
+          (r.day === day || (r.day === null && r.weekday === wd))
+        )
           (r.kind === "prefer" ? pref : avd).push([toRel(r.start), toRel(r.end)]);
       }
     }
     prefer.set(m.id, merge(pref));
     avoid.set(m.id, merge(avd));
-    const leave = input.leaves.filter((l) => l.person === m.id).map((l) => [rel(l.start), rel(l.end)] as Span);
+    const leave = input.leaves
+      .filter((l) => l.person === m.id)
+      .map((l) => [rel(l.start), rel(l.end)] as Span);
     const ext = input.external.filter((e) => e.person === m.id);
     const weekEnd = rel(localToUtc(addDays(input.firstDay, 7), 0, input.zone));
     const h = input.history.find((x) => x.person === m.id);

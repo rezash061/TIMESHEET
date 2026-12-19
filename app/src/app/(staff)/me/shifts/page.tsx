@@ -6,7 +6,17 @@ import { faDay, faTime, faDigits } from "@/ui/format";
 
 export const metadata = { title: "برنامهٔ من" };
 
-type S = { id: string; start: string; end: string; label: string; skill: string; day: string; breakMin: number; started: boolean; leaveState: string | null };
+type S = {
+  id: string;
+  start: string;
+  end: string;
+  label: string;
+  skill: string;
+  day: string;
+  breakMin: number;
+  started: boolean;
+  leaveState: string | null;
+};
 
 export default async function MyShifts() {
   const { scope } = await staffScope();
@@ -15,11 +25,17 @@ export default async function MyShifts() {
   const r = await myShifts(scope, from, until);
   const shifts = r.shifts as S[];
   const weeks = [0, 1, 2, 3].map((w) => addDays(from, 7 * w));
-  const total = (list: S[]) => list.reduce((n, s) => n + (new Date(s.end).getTime() - new Date(s.start).getTime()) / 60000 - s.breakMin, 0);
+  const total = (list: S[]) =>
+    list.reduce(
+      (n, s) => n + (new Date(s.end).getTime() - new Date(s.start).getTime()) / 60000 - s.breakMin,
+      0,
+    );
   return (
     <div className="stack">
       <h1>برنامهٔ من</h1>
-      {!r.hasPublished && <p className="banner info">برنامهٔ این بازه هنوز منتشر نشده است. پس از انتشار اعلان دریافت می‌کنید.</p>}
+      {!r.hasPublished && (
+        <p className="banner info">برنامهٔ این بازه هنوز منتشر نشده است. پس از انتشار اعلان دریافت می‌کنید.</p>
+      )}
       {weeks.map((w) => {
         const list = shifts.filter((s) => s.day >= w && s.day < addDays(w, 7));
         return (
@@ -34,7 +50,12 @@ export default async function MyShifts() {
               <p className="sub">شیفتی ندارید.</p>
             ) : (
               list.map((s) => (
-                <Link key={s.id} href={`/me/shifts/${s.id}`} className="between task" style={{ textDecoration: "none", color: "inherit" }}>
+                <Link
+                  key={s.id}
+                  href={`/me/shifts/${s.id}`}
+                  className="between task"
+                  style={{ textDecoration: "none", color: "inherit" }}
+                >
                   <span>
                     <b>{faDay(s.day, { weekday: true })}</b> · {s.label}
                     <br />
@@ -42,7 +63,13 @@ export default async function MyShifts() {
                       {faTime(s.start, scope.zone)} تا {faTime(s.end, scope.zone)} · {s.skill}
                     </small>
                   </span>
-                  {s.leaveState === "pending" ? <span className="badge orange">مرخصی در انتظار</span> : s.started ? <span className="badge gray">گذشته</span> : <span className="badge green">برنامه‌ریزی‌شده</span>}
+                  {s.leaveState === "pending" ? (
+                    <span className="badge orange">مرخصی در انتظار</span>
+                  ) : s.started ? (
+                    <span className="badge gray">گذشته</span>
+                  ) : (
+                    <span className="badge green">برنامه‌ریزی‌شده</span>
+                  )}
                 </Link>
               ))
             )}

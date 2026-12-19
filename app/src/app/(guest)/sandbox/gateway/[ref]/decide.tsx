@@ -26,7 +26,12 @@ export function Decide({ ref_ }: { ref_: string }) {
             setBusy(true);
             try {
               await call("POST", `/api/sandbox/gateway/${ref_}`, { outcome: k });
-              if (k === "duplicate") await fetch(`/api/v1/payments/sandbox/callback`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref: ref_ }) });
+              if (k === "duplicate")
+                await fetch(`/api/v1/payments/sandbox/callback`, {
+                  method: "POST",
+                  headers: { "content-type": "application/json" },
+                  body: JSON.stringify({ ref: ref_ }),
+                });
               location.assign(`/api/v1/payments/sandbox/callback?ref=${encodeURIComponent(ref_)}`);
             } catch (e) {
               setErr(errorText(e));

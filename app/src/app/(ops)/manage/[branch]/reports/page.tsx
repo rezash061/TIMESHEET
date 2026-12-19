@@ -7,7 +7,13 @@ import { faDay, faDigits, faDuration, toman } from "@/ui/format";
 
 export const metadata = { title: "گزارش دوره" };
 
-export default async function Reports({ params, searchParams }: { params: Promise<{ branch: string }>; searchParams: Promise<{ from?: string; until?: string }> }) {
+export default async function Reports({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ branch: string }>;
+  searchParams: Promise<{ from?: string; until?: string }>;
+}) {
   const { branch } = await params;
   const sp = await searchParams;
   const { scope } = await pageScope(branch, "manager");
@@ -30,7 +36,8 @@ export default async function Reports({ params, searchParams }: { params: Promis
         <div>
           <h1>گزارش دوره</h1>
           <p>
-            {faDay(from)} تا {faDay(addDays(until, -1), { year: true })} · روز کاری با مرز {faDigits(Math.floor(scope.policy.cutoffMin / 60))} بامداد
+            {faDay(from)} تا {faDay(addDays(until, -1), { year: true })} · روز کاری با مرز{" "}
+            {faDigits(Math.floor(scope.policy.cutoffMin / 60))} بامداد
           </p>
         </div>
         <form className="row wrap" method="get">

@@ -9,7 +9,12 @@ import { LogoutButton } from "@/ui/client/logout";
 import Link from "next/link";
 
 export async function AccountView({ session, scope }: { session: Session; scope: Scope }) {
-  const creds = JSON.parse(JSON.stringify(await listPasskeys(session))) as { id: string; nickname: string; createdAt: string; lastUsed: string | null }[];
+  const creds = JSON.parse(JSON.stringify(await listPasskeys(session))) as {
+    id: string;
+    nickname: string;
+    createdAt: string;
+    lastUsed: string | null;
+  }[];
   const push = await myPush(scope);
   return (
     <>

@@ -18,7 +18,10 @@ export async function requireSession(): Promise<Session> {
 }
 
 /** Page-level scope: unauthenticated → login, foreign/missing branch → 404, wrong panel → 404. */
-export async function pageScope(branch: string, panel: "manager" | "member" = "member"): Promise<{ session: Session; scope: Scope }> {
+export async function pageScope(
+  branch: string,
+  panel: "manager" | "member" = "member",
+): Promise<{ session: Session; scope: Scope }> {
   const session = await requireSession();
   let scope: Scope;
   try {

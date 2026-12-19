@@ -18,7 +18,15 @@ export function InviteForm({ branch, skills }: { branch: string; skills: { id: s
       >
         <div className="field">
           <label htmlFor="inv-email">ایمیل</label>
-          <input id="inv-email" name="email" type="email" className="input" dir="ltr" required autoComplete="off" />
+          <input
+            id="inv-email"
+            name="email"
+            type="email"
+            className="input"
+            dir="ltr"
+            required
+            autoComplete="off"
+          />
         </div>
         <div className="field">
           <label htmlFor="inv-role">نقش</label>
@@ -41,7 +49,14 @@ export function InviteForm({ branch, skills }: { branch: string; skills: { id: s
       {link && (
         <div className="box green stack-s" role="status">
           <b>پیوند دعوت فقط همین یک بار نمایش داده می‌شود.</b>
-          <input className="input" dir="ltr" readOnly value={link} aria-label="پیوند دعوت" onFocus={(e) => e.target.select()} />
+          <input
+            className="input"
+            dir="ltr"
+            readOnly
+            value={link}
+            aria-label="پیوند دعوت"
+            onFocus={(e) => e.target.select()}
+          />
           <button className="btn outline" type="button" onClick={() => shareOrCopy("دعوت به سرو", link)}>
             اشتراک یا کپی پیوند
           </button>
@@ -53,7 +68,14 @@ export function InviteForm({ branch, skills }: { branch: string; skills: { id: s
 
 export function RevokeInvite({ branch, id }: { branch: string; id: string }) {
   return (
-    <Act method="DELETE" path={`/api/v1/branches/${branch}/invites/${id}`} className="btn link" opts={{ idem: true }} confirm="این دعوت‌نامه باطل شود؟" done="دعوت باطل شد">
+    <Act
+      method="DELETE"
+      path={`/api/v1/branches/${branch}/invites/${id}`}
+      className="btn link"
+      opts={{ idem: true }}
+      confirm="این دعوت‌نامه باطل شود؟"
+      done="دعوت باطل شد"
+    >
       ابطال
     </Act>
   );

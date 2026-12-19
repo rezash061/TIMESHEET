@@ -9,7 +9,22 @@ import { CorrectionForm } from "./correction-form";
 
 export const metadata = { title: "اصلاح کارکرد" };
 
-type E = { id: string; started: string; ended: string | null; shiftStart: string | null; shiftEnd: string | null; corrections: { id: string; state: string; reason: string; proposed: { started: string; ended: string }; note: string | null }[] | null };
+type E = {
+  id: string;
+  started: string;
+  ended: string | null;
+  shiftStart: string | null;
+  shiftEnd: string | null;
+  corrections:
+    | {
+        id: string;
+        state: string;
+        reason: string;
+        proposed: { started: string; ended: string };
+        note: string | null;
+      }[]
+    | null;
+};
 
 export default async function Correction({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -27,7 +42,8 @@ export default async function Correction({ params }: { params: Promise<{ id: str
       <section className="card pad stack-s">
         <h1>اصلاح کارکرد</h1>
         <p>
-          ورود: {faDateTime(e.started, scope.zone)} · خروج: {e.ended ? faTime(e.ended, scope.zone) : "ثبت نشده"}
+          ورود: {faDateTime(e.started, scope.zone)} · خروج:{" "}
+          {e.ended ? faTime(e.ended, scope.zone) : "ثبت نشده"}
         </p>
         {e.shiftStart && (
           <p className="sub">
@@ -42,14 +58,27 @@ export default async function Correction({ params }: { params: Promise<{ id: str
             <span className={`badge ${LEAVE_STATE_FA[k.state]?.[1]}`}>{LEAVE_STATE_FA[k.state]?.[0]}</span>
           </div>
           <small>
-            {faDateTime(k.proposed.started, scope.zone)} تا {faTime(k.proposed.ended, scope.zone)} · {k.reason}
+            {faDateTime(k.proposed.started, scope.zone)} تا {faTime(k.proposed.ended, scope.zone)} ·{" "}
+            {k.reason}
           </small>
           {k.note && <p className="sub">پاسخ مدیر: {k.note}</p>}
         </section>
       ))}
       {!pending && (
         <section className="card pad">
-          <CorrectionForm branch={scope.branch} zone={scope.zone} id={e.id} started={new Date(e.started).toISOString()} ended={e.ended ? new Date(e.ended).toISOString() : e.shiftEnd ? new Date(e.shiftEnd).toISOString() : null} />
+          <CorrectionForm
+            branch={scope.branch}
+            zone={scope.zone}
+            id={e.id}
+            started={new Date(e.started).toISOString()}
+            ended={
+              e.ended
+                ? new Date(e.ended).toISOString()
+                : e.shiftEnd
+                  ? new Date(e.shiftEnd).toISOString()
+                  : null
+            }
+          />
         </section>
       )}
     </div>

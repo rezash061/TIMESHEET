@@ -6,8 +6,21 @@ import { NewMenu } from "./new-menu";
 
 export const metadata = { title: "منوها" };
 
-type Menu = { id: string; name: string; state: string; version: number; items: number; soldout: number; publishedAt: string | null; createdAt: string };
-const STATE: Record<string, [string, string]> = { draft: ["پیش‌نویس", "orange"], published: ["منتشر شده", "green"], archived: ["بایگانی", "gray"] };
+type Menu = {
+  id: string;
+  name: string;
+  state: string;
+  version: number;
+  items: number;
+  soldout: number;
+  publishedAt: string | null;
+  createdAt: string;
+};
+const STATE: Record<string, [string, string]> = {
+  draft: ["پیش‌نویس", "orange"],
+  published: ["منتشر شده", "green"],
+  archived: ["بایگانی", "gray"],
+};
 
 export default async function Menus({ params }: { params: Promise<{ branch: string }> }) {
   const { branch } = await params;
@@ -19,7 +32,10 @@ export default async function Menus({ params }: { params: Promise<{ branch: stri
       <div className="between title">
         <div>
           <h1>منو و فروش</h1>
-          <p>ساختار منوی منتشرشده ثابت می‌ماند؛ برای تغییر ساختار از آن پیش‌نویس بسازید. موجودی و قیمت بدون انتشار دوباره تغییر می‌کنند.</p>
+          <p>
+            ساختار منوی منتشرشده ثابت می‌ماند؛ برای تغییر ساختار از آن پیش‌نویس بسازید. موجودی و قیمت بدون
+            انتشار دوباره تغییر می‌کنند.
+          </p>
         </div>
         <div className="row wrap">
           <Link className="btn outline" href={`${base}/tables`}>
@@ -43,7 +59,8 @@ export default async function Menus({ params }: { params: Promise<{ branch: stri
                 <span className={`badge ${STATE[m.state][1]}`}>{STATE[m.state][0]}</span>
               </div>
               <small className="sub">
-                {faDigits(m.items)} آیتم{m.soldout ? ` · ${faDigits(m.soldout)} ناموجود` : ""} · {faDateTime(m.publishedAt ?? m.createdAt, scope.zone)}
+                {faDigits(m.items)} آیتم{m.soldout ? ` · ${faDigits(m.soldout)} ناموجود` : ""} ·{" "}
+                {faDateTime(m.publishedAt ?? m.createdAt, scope.zone)}
               </small>
               <div className="row wrap">
                 <Link className="btn outline" href={`${base}/menus/${m.id}`}>

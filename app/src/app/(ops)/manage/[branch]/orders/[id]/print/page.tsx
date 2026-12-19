@@ -5,7 +5,13 @@ import { PrintView } from "@/ui/ops/print-view";
 
 export const metadata = { title: "چاپ و بازچاپ" };
 
-export default async function PrintPage({ params, searchParams }: { params: Promise<{ branch: string; id: string }>; searchParams: Promise<{ job?: string }> }) {
+export default async function PrintPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ branch: string; id: string }>;
+  searchParams: Promise<{ job?: string }>;
+}) {
   const { branch, id } = await params;
   const { job } = await searchParams;
   if (!isUuid(id) || !job || !isUuid(job)) notFound();

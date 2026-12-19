@@ -11,7 +11,9 @@ export const metadata = { title: "امروز" };
 const SPARK = ["#20865e", "#427ab7", "#c47a27", "#8766c4"];
 function Spark({ i, values }: { i: number; values: number[] }) {
   const max = Math.max(1, ...values);
-  const pts = values.map((v, k) => `${(k * 96) / Math.max(1, values.length - 1)},${38 - (v / max) * 32}`).join(" ");
+  const pts = values
+    .map((v, k) => `${(k * 96) / Math.max(1, values.length - 1)},${38 - (v / max) * 32}`)
+    .join(" ");
   return (
     <svg className="spark" viewBox="0 0 96 44" aria-hidden="true" preserveAspectRatio="none">
       <defs>
@@ -39,7 +41,10 @@ export default async function Today({ params }: { params: Promise<{ branch: stri
   const pct = cov && cov.total ? Math.round((cov.filled * 100) / cov.total) : 0;
 
   // timeline range from today's bookings (default 8–22)
-  const mins = d.shifts.flatMap((s) => [localMinute(new Date(s.start), z), localMinute(new Date(s.end), z) || 1440]);
+  const mins = d.shifts.flatMap((s) => [
+    localMinute(new Date(s.start), z),
+    localMinute(new Date(s.end), z) || 1440,
+  ]);
   let from = 8 * 60,
     to = 22 * 60;
   if (mins.length) {
@@ -52,21 +57,71 @@ export default async function Today({ params }: { params: Promise<{ branch: stri
   const ticks: number[] = [];
   for (let h = from; h <= to; h += 120) ticks.push(h / 60);
 
-  const tasks: { show: boolean; icon: IconName; tone: string; title: string; desc: string; href: string; action: string }[] = [
+  const tasks: {
+    show: boolean;
+    icon: IconName;
+    tone: string;
+    title: string;
+    desc: string;
+    href: string;
+    action: string;
+  }[] = [
     {
       show: d.gapsToday.length > 0,
       icon: "warn",
       tone: "orange",
       title: `${faDigits(d.gapsToday.length)} جایگاه خالی`,
-      desc: d.gapsToday[0] ? `${d.gapsToday[0].skill} • ${faDay(localDate(new Date(d.gapsToday[0].start), z), { weekday: true })} ${faTime(d.gapsToday[0].start, z)}` : "",
+      desc: d.gapsToday[0]
+        ? `${d.gapsToday[0].skill} • ${faDay(localDate(new Date(d.gapsToday[0].start), z), { weekday: true })} ${faTime(d.gapsToday[0].start, z)}`
+        : "",
       href: d.gapsToday[0] ? `${base}/coverage/${d.gapsToday[0].slot}` : `${base}/schedules`,
       action: "پیشنهاد جایگزینی",
     },
-    { show: c.pendingLeaves > 0, icon: "cal", tone: "blue", title: `${faDigits(c.pendingLeaves)} درخواست مرخصی`, desc: "اثر روی شیفت‌ها را پیش از تصمیم ببینید", href: `${base}/leaves`, action: "بررسی درخواست" },
-    { show: c.missingOut > 0, icon: "clock", tone: "purple", title: `${faDigits(c.missingOut)} خروج ثبت نشده`, desc: "رکورد باز از جمع ساعت کنار گذاشته می‌شود", href: `${base}/attendance`, action: "بررسی کارکرد" },
-    { show: c.pendingCorrections > 0, icon: "clock", tone: "purple", title: `${faDigits(c.pendingCorrections)} درخواست اصلاح کارکرد`, desc: "اصلاح خروج یا ورود فراموش‌شده", href: `${base}/attendance`, action: "بررسی اصلاح" },
-    { show: c.unclearPayments > 0 || c.attention > 0, icon: "cash", tone: "orange", title: `${faDigits(c.unclearPayments + c.attention)} پرداخت یا سفارش نیازمند بررسی`, desc: "نتیجهٔ درگاه را استعلام کنید؛ سفارش پرداخت‌نشده به آشپزخانه نمی‌رود", href: `${base}/reports/reconciliation`, action: "تطبیق پرداخت" },
-    { show: c.openRefunds > 0, icon: "cash", tone: "rose", title: `${faDigits(c.openRefunds)} استرداد باز`, desc: "استرداد پس از ثبت مرجع درگاه بسته می‌شود", href: `${base}/reports/reconciliation`, action: "پیگیری استرداد" },
+    {
+      show: c.pendingLeaves > 0,
+      icon: "cal",
+      tone: "blue",
+      title: `${faDigits(c.pendingLeaves)} درخواست مرخصی`,
+      desc: "اثر روی شیفت‌ها را پیش از تصمیم ببینید",
+      href: `${base}/leaves`,
+      action: "بررسی درخواست",
+    },
+    {
+      show: c.missingOut > 0,
+      icon: "clock",
+      tone: "purple",
+      title: `${faDigits(c.missingOut)} خروج ثبت نشده`,
+      desc: "رکورد باز از جمع ساعت کنار گذاشته می‌شود",
+      href: `${base}/attendance`,
+      action: "بررسی کارکرد",
+    },
+    {
+      show: c.pendingCorrections > 0,
+      icon: "clock",
+      tone: "purple",
+      title: `${faDigits(c.pendingCorrections)} درخواست اصلاح کارکرد`,
+      desc: "اصلاح خروج یا ورود فراموش‌شده",
+      href: `${base}/attendance`,
+      action: "بررسی اصلاح",
+    },
+    {
+      show: c.unclearPayments > 0 || c.attention > 0,
+      icon: "cash",
+      tone: "orange",
+      title: `${faDigits(c.unclearPayments + c.attention)} پرداخت یا سفارش نیازمند بررسی`,
+      desc: "نتیجهٔ درگاه را استعلام کنید؛ سفارش پرداخت‌نشده به آشپزخانه نمی‌رود",
+      href: `${base}/reports/reconciliation`,
+      action: "تطبیق پرداخت",
+    },
+    {
+      show: c.openRefunds > 0,
+      icon: "cash",
+      tone: "rose",
+      title: `${faDigits(c.openRefunds)} استرداد باز`,
+      desc: "استرداد پس از ثبت مرجع درگاه بسته می‌شود",
+      href: `${base}/reports/reconciliation`,
+      action: "پیگیری استرداد",
+    },
   ];
   const urgent = tasks.filter((t) => t.show);
   const fresh = c.team <= 1 || c.menus === 0;
@@ -95,18 +150,30 @@ export default async function Today({ params }: { params: Promise<{ branch: stri
               <b>مسیر تیم</b>
               <span>مهارت‌ها را بسازید، اعضا را دعوت کنید و الگوی شیفت تعریف کنید.</span>
               <div className="row wrap">
-                <Link className="btn outline" href={`${base}/team/skills`}>مهارت‌ها</Link>
-                <Link className="btn outline" href={`${base}/team`}>دعوت تیم</Link>
-                <Link className="btn outline" href={`${base}/calendar/templates`}>الگوی شیفت</Link>
+                <Link className="btn outline" href={`${base}/team/skills`}>
+                  مهارت‌ها
+                </Link>
+                <Link className="btn outline" href={`${base}/team`}>
+                  دعوت تیم
+                </Link>
+                <Link className="btn outline" href={`${base}/calendar/templates`}>
+                  الگوی شیفت
+                </Link>
               </div>
             </div>
             <div className="box blue stack-s">
               <b>مسیر فروش</b>
               <span>منو بسازید، منتشر کنید، میزها و QR را آماده و سفارش‌گیری را فعال کنید.</span>
               <div className="row wrap">
-                <Link className="btn outline" href={`${base}/menus`}>ساخت منو</Link>
-                <Link className="btn outline" href={`${base}/tables`}>میزها و QR</Link>
-                <Link className="btn outline" href={`${base}/settings`}>فعال‌سازی سفارش</Link>
+                <Link className="btn outline" href={`${base}/menus`}>
+                  ساخت منو
+                </Link>
+                <Link className="btn outline" href={`${base}/tables`}>
+                  میزها و QR
+                </Link>
+                <Link className="btn outline" href={`${base}/settings`}>
+                  فعال‌سازی سفارش
+                </Link>
               </div>
             </div>
           </div>
@@ -115,10 +182,40 @@ export default async function Today({ params }: { params: Promise<{ branch: stri
 
       <div className="stats">
         {[
-          { t: "فروش امروز", n: toman(c.salesToday - c.refundsToday).replace(" تومان", ""), u: "تومان", h: c.refundsToday ? `پس از ${toman(c.refundsToday)} استرداد` : "پرداخت‌های تأییدشدهٔ درگاه", k: "cash" as const, tone: "" },
-          { t: "حاضر در شیفت", n: faDigits(present), u: `از ${faDigits(new Set(onNow.map((s) => s.person)).size)} نفر`, h: onNow.length ? "بر اساس ثبت ورود" : "شیفت فعالی نیست", k: "team" as const, tone: "blue" },
-          { t: "سفارش‌های باز", n: faDigits(c.openOrders), u: "سفارش", h: `${faDigits(c.newOrders)} سفارش جدید`, k: "order" as const, tone: "orange" },
-          { t: "پوشش هفته", n: cov ? `${faDigits(pct)}٪` : "—", u: "", h: cov ? `${faDigits(cov.filled)} از ${faDigits(cov.total)} جایگاه` : "برنامه‌ای برای این هفته نیست", k: "cal" as const, tone: "purple" },
+          {
+            t: "فروش امروز",
+            n: toman(c.salesToday - c.refundsToday).replace(" تومان", ""),
+            u: "تومان",
+            h: c.refundsToday ? `پس از ${toman(c.refundsToday)} استرداد` : "پرداخت‌های تأییدشدهٔ درگاه",
+            k: "cash" as const,
+            tone: "",
+          },
+          {
+            t: "حاضر در شیفت",
+            n: faDigits(present),
+            u: `از ${faDigits(new Set(onNow.map((s) => s.person)).size)} نفر`,
+            h: onNow.length ? "بر اساس ثبت ورود" : "شیفت فعالی نیست",
+            k: "team" as const,
+            tone: "blue",
+          },
+          {
+            t: "سفارش‌های باز",
+            n: faDigits(c.openOrders),
+            u: "سفارش",
+            h: `${faDigits(c.newOrders)} سفارش جدید`,
+            k: "order" as const,
+            tone: "orange",
+          },
+          {
+            t: "پوشش هفته",
+            n: cov ? `${faDigits(pct)}٪` : "—",
+            u: "",
+            h: cov
+              ? `${faDigits(cov.filled)} از ${faDigits(cov.total)} جایگاه`
+              : "برنامه‌ای برای این هفته نیست",
+            k: "cal" as const,
+            tone: "purple",
+          },
         ].map((s, i) => (
           <section key={s.t} className="card stat">
             <div className="metric">
@@ -129,7 +226,12 @@ export default async function Today({ params }: { params: Promise<{ branch: stri
               {s.n} <small>{s.u}</small>
             </div>
             <small className="sub">{s.h}</small>
-            <Spark i={i} values={i === 3 && cov ? [0, cov.filled / 3, cov.filled / 2, cov.filled] : [3, 5, 4, 7, 6, 9, 8, 10]} />
+            <Spark
+              i={i}
+              values={
+                i === 3 && cov ? [0, cov.filled / 3, cov.filled / 2, cov.filled] : [3, 5, 4, 7, 6, 9, 8, 10]
+              }
+            />
           </section>
         ))}
       </div>
@@ -183,13 +285,15 @@ export default async function Today({ params }: { params: Promise<{ branch: stri
                       >
                         {faTime(s.start, z)} تا {faTime(s.end, z)}
                       </Link>
-                      {nowMin >= from && nowMin <= to && <div className="nowline" style={{ right: pos(nowMin) }} />}
+                      {nowMin >= from && nowMin <= to && (
+                        <div className="nowline" style={{ right: pos(nowMin) }} />
+                      )}
                     </div>
                   </div>
                 );
               })}
               {d.gapsToday
-                .filter((g) => new Date(g.start).getTime() - Date.now() < 86400000)
+                .filter((g) => new Date(g.start).getTime() - new Date(d.fetchedAt).getTime() < 86400000)
                 .map((g) => {
                   const a = localMinute(new Date(g.start), z),
                     b0 = localMinute(new Date(g.end), z) || 1440;
@@ -201,7 +305,11 @@ export default async function Today({ params }: { params: Promise<{ branch: stri
                         <small>{g.skill}</small>
                       </div>
                       <div className="track">
-                        <Link href={`${base}/coverage/${g.slot}`} className="band gap" style={{ right: pos(a), width: `calc(${pos(b)} - ${pos(a)})` }}>
+                        <Link
+                          href={`${base}/coverage/${g.slot}`}
+                          className="band gap"
+                          style={{ right: pos(a), width: `calc(${pos(b)} - ${pos(a)})` }}
+                        >
                           {faTime(g.start, z)} تا {faTime(g.end, z)}
                         </Link>
                       </div>
@@ -219,7 +327,9 @@ export default async function Today({ params }: { params: Promise<{ branch: stri
         <section className="card" aria-labelledby="todo">
           <div className="between panelhead">
             <h2 id="todo">نیاز به رسیدگی</h2>
-            <span className={`badge ${urgent.length ? "orange" : "green"}`}>{faDigits(urgent.length)} مورد</span>
+            <span className={`badge ${urgent.length ? "orange" : "green"}`}>
+              {faDigits(urgent.length)} مورد
+            </span>
           </div>
           <div className="pad">
             {urgent.length === 0 ? (
@@ -265,14 +375,25 @@ export default async function Today({ params }: { params: Promise<{ branch: stri
                 </tr>
               </thead>
               <tbody>
-                {(d.recentOrders as { id: string; number: number; table: string; summary: string; total: number; state: string }[]).map((o) => (
+                {(
+                  d.recentOrders as {
+                    id: string;
+                    number: number;
+                    table: string;
+                    summary: string;
+                    total: number;
+                    state: string;
+                  }[]
+                ).map((o) => (
                   <tr key={o.id}>
                     <td>{faDigits(o.number)}</td>
                     <td>{faDigits(o.table ?? "—")}</td>
                     <td>{o.summary}</td>
                     <td className="tnum">{toman(o.total).replace(" تومان", "")}</td>
                     <td>
-                      <span className={`badge ${ORDER_STATE_FA[o.state]?.[1]}`}>{ORDER_STATE_FA[o.state]?.[0]}</span>
+                      <span className={`badge ${ORDER_STATE_FA[o.state]?.[1]}`}>
+                        {ORDER_STATE_FA[o.state]?.[0]}
+                      </span>
                     </td>
                     <td>
                       <Link className="btn link" href={`${base}/orders/${o.id}`}>

@@ -23,9 +23,11 @@ export function faDay(iso: string, opts: { weekday?: boolean; year?: boolean } =
 }
 
 export function faDayShort(iso: string) {
-  return new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone: "UTC", day: "numeric", month: "short" }).format(
-    isoToDate(iso),
-  );
+  return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+  }).format(isoToDate(iso));
 }
 
 export function faDateTime(instant: string | Date, zone: string) {
@@ -38,9 +40,12 @@ export function faDateTime(instant: string | Date, zone: string) {
 }
 
 export function faTime(instant: string | Date, zone: string) {
-  return new Intl.DateTimeFormat("fa-IR", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(
-    new Date(instant),
-  );
+  return new Intl.DateTimeFormat("fa-IR", {
+    timeZone: zone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(instant));
 }
 
 export function faHm(minute: number) {

@@ -15,11 +15,15 @@ export function QrScanner({ onResult, onClose }: { onResult: (text: string) => v
     (async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error("دوربین در این مرورگر در دسترس نیست");
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+          audio: false,
+        });
         const v = video.current!;
         v.srcObject = stream;
         await v.play();
-        const BD = (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => Detector }).BarcodeDetector;
+        const BD = (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => Detector })
+          .BarcodeDetector;
         const det = BD ? new BD({ formats: ["qr_code"] }) : null;
         const jsqr = det ? null : (await import("jsqr")).default;
         const canvas = document.createElement("canvas");
@@ -44,7 +48,11 @@ export function QrScanner({ onResult, onClose }: { onResult: (text: string) => v
         tick();
       } catch (e) {
         const n = (e as Error).name;
-        setErr(n === "NotAllowedError" ? "اجازهٔ دوربین داده نشد. از تنظیمات مرورگر اجازه دهید یا نشانی QR را دستی وارد کنید." : (e as Error).message);
+        setErr(
+          n === "NotAllowedError"
+            ? "اجازهٔ دوربین داده نشد. از تنظیمات مرورگر اجازه دهید یا نشانی QR را دستی وارد کنید."
+            : (e as Error).message,
+        );
       }
     })();
     return () => {
@@ -55,7 +63,17 @@ export function QrScanner({ onResult, onClose }: { onResult: (text: string) => v
   }, [onResult]);
   return (
     <div className="stack-s">
-      {err ? <p className="banner err">{err}</p> : <video ref={video} muted playsInline style={{ width: "100%", borderRadius: 12, background: "#000" }} aria-label="تصویر دوربین" />}
+      {err ? (
+        <p className="banner err">{err}</p>
+      ) : (
+        <video
+          ref={video}
+          muted
+          playsInline
+          style={{ width: "100%", borderRadius: 12, background: "#000" }}
+          aria-label="تصویر دوربین"
+        />
+      )}
       <button className="btn outline" onClick={onClose}>
         بستن دوربین
       </button>

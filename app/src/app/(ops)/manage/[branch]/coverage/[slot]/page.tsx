@@ -22,7 +22,13 @@ export default async function Coverage({ params }: { params: Promise<{ branch: s
   if (!isUuid(slot)) notFound();
   const { scope } = await pageScope(branch, "manager");
   const c = await load(candidates(scope, slot));
-  const offers = (await slotOffers(scope, slot)) as { id: string; state: string; expires: string; name: string; person: string }[];
+  const offers = (await slotOffers(scope, slot)) as {
+    id: string;
+    state: string;
+    expires: string;
+    name: string;
+    person: string;
+  }[];
   const s = c.slot;
   const pending = offers.filter((o) => o.state === "pending" && new Date(o.expires) > new Date());
   const allExpired = offers.length > 0 && pending.length === 0 && !s.person;
@@ -31,7 +37,8 @@ export default async function Coverage({ params }: { params: Promise<{ branch: s
       <div className="title">
         <h1>پیشنهاد جایگزینی</h1>
         <p>
-          {faDay(String(s.day), { weekday: true })} • {s.skill} • {faTime(s.start, scope.zone)} تا {faTime(s.end, scope.zone)}
+          {faDay(String(s.day), { weekday: true })} • {s.skill} • {faTime(s.start, scope.zone)} تا{" "}
+          {faTime(s.end, scope.zone)}
         </p>
       </div>
       <div className="cols">
@@ -39,17 +46,25 @@ export default async function Coverage({ params }: { params: Promise<{ branch: s
           {s.person ? (
             <p className="box green">این جایگاه پر شده است.</p>
           ) : s.scheduleState !== "published" ? (
-            <p className="banner warn">پیشنهاد فقط برای نسخهٔ منتشرشده ممکن است. این جایگاه را در چیدمان پیش‌نویس پر کنید.</p>
+            <p className="banner warn">
+              پیشنهاد فقط برای نسخهٔ منتشرشده ممکن است. این جایگاه را در چیدمان پیش‌نویس پر کنید.
+            </p>
           ) : new Date(s.start) <= new Date() ? (
             <p className="banner warn">این شیفت شروع شده است.</p>
           ) : (
             <>
-              {allExpired && <p className="banner warn">مهلت پیشنهادهای قبلی تمام شد. گزینه‌های تازه در زیر آمده است؛ دوباره پیشنهاد بدهید.</p>}
+              {allExpired && (
+                <p className="banner warn">
+                  مهلت پیشنهادهای قبلی تمام شد. گزینه‌های تازه در زیر آمده است؛ دوباره پیشنهاد بدهید.
+                </p>
+              )}
               <OfferForm
                 branch={branch}
                 slot={slot}
                 ttl={scope.policy.offerTtlMin}
-                candidates={c.candidates.filter((x) => x.eligible).map((x) => ({ id: x.person, name: x.name, after: x.minutesAfter, max: x.max }))}
+                candidates={c.candidates
+                  .filter((x) => x.eligible)
+                  .map((x) => ({ id: x.person, name: x.name, after: x.minutesAfter, max: x.max }))}
               />
             </>
           )}
@@ -70,7 +85,9 @@ export default async function Coverage({ params }: { params: Promise<{ branch: s
                     <br />
                     <small className="sub">مهلت {faDateTime(o.expires, scope.zone)}</small>
                   </span>
-                  <span className={`badge ${OFFER_FA[o.state]?.[1]}`}>{OFFER_FA[o.state]?.[0] ?? o.state}</span>
+                  <span className={`badge ${OFFER_FA[o.state]?.[1]}`}>
+                    {OFFER_FA[o.state]?.[0] ?? o.state}
+                  </span>
                 </li>
               ))}
             </ul>

@@ -39,7 +39,11 @@ export default async function Launch({ searchParams }: { searchParams: Promise<{
               <li key={b.member}>
                 <Link
                   className="candidate"
-                  href={b.role === "manager" ? `/manage/${b.branch}` : `/api/auth/branch?branch=${b.branch}&next=/me`}
+                  href={
+                    b.role === "manager"
+                      ? `/manage/${b.branch}`
+                      : `/api/auth/branch?branch=${b.branch}&next=/me`
+                  }
                   prefetch={false}
                 >
                   <span className="ic">
@@ -53,7 +57,11 @@ export default async function Launch({ searchParams }: { searchParams: Promise<{
                   </span>
                 </Link>
                 {b.role === "manager" && (
-                  <Link className="btn link" href={`/api/auth/branch?branch=${b.branch}&next=/me`} prefetch={false}>
+                  <Link
+                    className="btn link"
+                    href={`/api/auth/branch?branch=${b.branch}&next=/me`}
+                    prefetch={false}
+                  >
                     پنل شخصی من در این شعبه
                   </Link>
                 )}

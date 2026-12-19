@@ -5,7 +5,14 @@ import { NoticeLink } from "./notice-link";
 
 export const metadata = { title: "اعلان‌ها" };
 
-type N = { id: string; kind: string; body: { title?: string; text?: string }; link: string | null; seenAt: string | null; createdAt: string };
+type N = {
+  id: string;
+  kind: string;
+  body: { title?: string; text?: string };
+  link: string | null;
+  seenAt: string | null;
+  createdAt: string;
+};
 
 export default async function Notices() {
   const { scope } = await staffScope();

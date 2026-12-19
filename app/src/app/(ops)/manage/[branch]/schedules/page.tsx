@@ -8,20 +8,39 @@ import { GenerateButton, RemindButton } from "./actions";
 
 export const metadata = { title: "آمادگی هفته" };
 
-type Version = { id: string; state: string; version: number; status: string; slots: number; filled: number; createdAt: string; publishedAt: string | null; inputRev: number };
+type Version = {
+  id: string;
+  state: string;
+  version: number;
+  status: string;
+  slots: number;
+  filled: number;
+  createdAt: string;
+  publishedAt: string | null;
+  inputRev: number;
+};
 
-export default async function Schedules({ params, searchParams }: { params: Promise<{ branch: string }>; searchParams: Promise<{ week?: string }> }) {
+export default async function Schedules({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ branch: string }>;
+  searchParams: Promise<{ week?: string }>;
+}) {
   const { branch } = await params;
   const { scope } = await pageScope(branch, "manager");
   const base = `/manage/${branch}`;
   const thisWeek = weekStartOf(todayIn(scope.zone), scope.policy.weekStart);
   const sp = await searchParams;
-  const week = sp.week && /^\d{4}-\d{2}-\d{2}$/.test(sp.week) ? weekStartOf(sp.week, scope.policy.weekStart) : thisWeek;
+  const week =
+    sp.week && /^\d{4}-\d{2}-\d{2}$/.test(sp.week) ? weekStartOf(sp.week, scope.policy.weekStart) : thisWeek;
   const r = await load(weekReadiness(scope, week));
   const versions = r.versions as Version[];
   const published = versions.find((v) => v.state === "published");
   const latestDraft = versions.find((v) => v.state === "draft");
-  const runningJob = (r.jobs as { id: string; state: string }[]).find((j) => j.state === "queued" || j.state === "running");
+  const runningJob = (r.jobs as { id: string; state: string }[]).find(
+    (j) => j.state === "queued" || j.state === "running",
+  );
   const weeks = [-1, 0, 1, 2].map((k) => addDays(thisWeek, 7 * k));
   return (
     <>
@@ -43,8 +62,19 @@ export default async function Schedules({ params, searchParams }: { params: Prom
       </div>
       <nav className="tabs" aria-label="انتخاب هفته">
         {weeks.map((w) => (
-          <Link key={w} className={`btn ${w === week ? "on" : ""}`} aria-current={w === week ? "page" : undefined} href={`?week=${w}`}>
-            {w === thisWeek ? "این هفته" : w === addDays(thisWeek, 7) ? "هفتهٔ بعد" : w < thisWeek ? "هفتهٔ قبل" : faDay(w)}
+          <Link
+            key={w}
+            className={`btn ${w === week ? "on" : ""}`}
+            aria-current={w === week ? "page" : undefined}
+            href={`?week=${w}`}
+          >
+            {w === thisWeek
+              ? "این هفته"
+              : w === addDays(thisWeek, 7)
+                ? "هفتهٔ بعد"
+                : w < thisWeek
+                  ? "هفتهٔ قبل"
+                  : faDay(w)}
           </Link>
         ))}
       </nav>
@@ -52,7 +82,11 @@ export default async function Schedules({ params, searchParams }: { params: Prom
         <section className="card" aria-labelledby="ready">
           <div className="panelhead between">
             <h2 id="ready">آمادگی هفته</h2>
-            {r.error ? <span className="badge rose">نیاز به اصلاح</span> : <span className="badge green">آمادهٔ ساخت</span>}
+            {r.error ? (
+              <span className="badge rose">نیاز به اصلاح</span>
+            ) : (
+              <span className="badge green">آمادهٔ ساخت</span>
+            )}
           </div>
           <div className="pad stack">
             {r.error ? (
@@ -84,18 +118,26 @@ export default async function Schedules({ params, searchParams }: { params: Prom
                 <Icon name="auto" /> مشاهدهٔ محاسبهٔ در جریان
               </Link>
             ) : (
-              <GenerateButton branch={branch} week={week} base={published?.id} disabled={!!r.error || r.needed === 0} />
+              <GenerateButton
+                branch={branch}
+                week={week}
+                base={published?.id}
+                disabled={!!r.error || r.needed === 0}
+              />
             )}
             <p className="sub">
-              چیدمان خودکار ابتدا کمبود را کم می‌کند، سپس تغییر نسبت به نسخهٔ جاری، فاصله از ساعت هدف، چرخش نوبت‌های سخت، ترجیح و قدمت را بهینه می‌کند.
-              نتیجه پیش‌نویس است و تا انتشار، به کارکنان چیزی ارسال نمی‌شود.
+              چیدمان خودکار ابتدا کمبود را کم می‌کند، سپس تغییر نسبت به نسخهٔ جاری، فاصله از ساعت هدف، چرخش
+              نوبت‌های سخت، ترجیح و قدمت را بهینه می‌کند. نتیجه پیش‌نویس است و تا انتشار، به کارکنان چیزی
+              ارسال نمی‌شود.
             </p>
           </div>
         </section>
         <section className="card" aria-labelledby="miss">
           <div className="panelhead between">
             <h2 id="miss">امکان حضور ثبت‌نشده</h2>
-            <span className={`badge ${r.missing.length ? "orange" : "green"}`}>{faDigits(r.missing.length)} نفر</span>
+            <span className={`badge ${r.missing.length ? "orange" : "green"}`}>
+              {faDigits(r.missing.length)} نفر
+            </span>
           </div>
           <div className="pad">
             {r.missing.length === 0 ? (
@@ -106,7 +148,9 @@ export default async function Schedules({ params, searchParams }: { params: Prom
                   {r.missing.map((m) => (
                     <li key={m.id} className="between task">
                       <b>{m.name}</b>
-                      <small className="sub">{m.until ? `اعتبار تا ${faDay(m.until)}` : "بدون دورهٔ تأییدشده"}</small>
+                      <small className="sub">
+                        {m.until ? `اعتبار تا ${faDay(m.until)}` : "بدون دورهٔ تأییدشده"}
+                      </small>
                     </li>
                   ))}
                 </ul>
@@ -141,8 +185,12 @@ export default async function Schedules({ params, searchParams }: { params: Prom
                   <tr key={v.id}>
                     <td>{faDigits(v.version)}</td>
                     <td>
-                      <span className={`badge ${SCHEDULE_STATE_FA[v.state][1]}`}>{SCHEDULE_STATE_FA[v.state][0]}</span>
-                      {v.inputRev !== r.inputRev && v.state === "draft" && <span className="badge gray">داده‌ها تغییر کرده</span>}
+                      <span className={`badge ${SCHEDULE_STATE_FA[v.state][1]}`}>
+                        {SCHEDULE_STATE_FA[v.state][0]}
+                      </span>
+                      {v.inputRev !== r.inputRev && v.state === "draft" && (
+                        <span className="badge gray">داده‌ها تغییر کرده</span>
+                      )}
                     </td>
                     <td>
                       {faDigits(v.filled)} از {faDigits(v.slots)}

@@ -5,7 +5,17 @@ import { useRouter } from "next/navigation";
 import { call, errorText, toast } from "@/ui/client/api";
 import { formatToman } from "@/shared/money/amount";
 
-export function StockToggle({ branch, id, state, rev }: { branch: string; id: string; state: string; rev: number }) {
+export function StockToggle({
+  branch,
+  id,
+  state,
+  rev,
+}: {
+  branch: string;
+  id: string;
+  state: string;
+  rev: number;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
@@ -18,7 +28,12 @@ export function StockToggle({ branch, id, state, rev }: { branch: string; id: st
       onChange={async (e) => {
         setBusy(true);
         try {
-          await call("PATCH", `/api/v1/branches/${branch}/items/${id}`, { state: e.target.value }, { idem: true, rev });
+          await call(
+            "PATCH",
+            `/api/v1/branches/${branch}/items/${id}`,
+            { state: e.target.value },
+            { idem: true, rev },
+          );
           toast("وضعیت به‌روز شد");
           router.refresh();
         } catch (x) {
@@ -43,18 +58,37 @@ export function PriceTool({ branch, menu, rev }: { branch: string; menu: string;
   const [round, setRound] = useState("10000");
   const [prev, setPrev] = useState<{ rev: number; diff: Diff[] } | null>(null);
   const [busy, setBusy] = useState(false);
-  const body = (apply: boolean, menuRev: number) => ({ apply, percent: Number(pct), roundTo: Number(round), menuRev, changes: [] });
+  const body = (apply: boolean, menuRev: number) => ({
+    apply,
+    percent: Number(pct),
+    roundTo: Number(round),
+    menuRev,
+    changes: [],
+  });
   return (
     <div className="stack">
       <h2>تغییر گروهی قیمت</h2>
       <div className="grid2">
         <div className="field">
           <label htmlFor="pct">درصد تغییر</label>
-          <input id="pct" type="number" min={-90} max={300} className="input" value={pct} onChange={(e) => (setPct(e.target.value), setPrev(null))} />
+          <input
+            id="pct"
+            type="number"
+            min={-90}
+            max={300}
+            className="input"
+            value={pct}
+            onChange={(e) => (setPct(e.target.value), setPrev(null))}
+          />
         </div>
         <div className="field">
           <label htmlFor="round">گرد کردن به (ریال)</label>
-          <select id="round" className="input" value={round} onChange={(e) => (setRound(e.target.value), setPrev(null))}>
+          <select
+            id="round"
+            className="input"
+            value={round}
+            onChange={(e) => (setRound(e.target.value), setPrev(null))}
+          >
             <option value="10000">۱٬۰۰۰ تومان</option>
             <option value="50000">۵٬۰۰۰ تومان</option>
             <option value="100000">۱۰٬۰۰۰ تومان</option>
@@ -67,7 +101,11 @@ export function PriceTool({ branch, menu, rev }: { branch: string; menu: string;
         onClick={async () => {
           setBusy(true);
           try {
-            setPrev(await call("POST", `/api/v1/branches/${branch}/menus/${menu}/prices`, body(false, rev), { idem: true }));
+            setPrev(
+              await call("POST", `/api/v1/branches/${branch}/menus/${menu}/prices`, body(false, rev), {
+                idem: true,
+              }),
+            );
           } catch (x) {
             toast(errorText(x), "err");
           } finally {
@@ -107,7 +145,9 @@ export function PriceTool({ branch, menu, rev }: { branch: string; menu: string;
             onClick={async () => {
               setBusy(true);
               try {
-                await call("POST", `/api/v1/branches/${branch}/menus/${menu}/prices`, body(true, prev.rev), { idem: true });
+                await call("POST", `/api/v1/branches/${branch}/menus/${menu}/prices`, body(true, prev.rev), {
+                  idem: true,
+                });
                 toast("قیمت‌ها اعمال شد");
                 setPrev(null);
                 router.refresh();

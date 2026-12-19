@@ -7,7 +7,11 @@ import { LoginClient } from "./login-client";
 
 export const metadata = { title: "ورود" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string; error?: string }>;
+}) {
   const sp = await searchParams;
   const next = safeNext(sp.next);
   if (await currentSession()) redirect(next);
