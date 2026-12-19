@@ -2,7 +2,7 @@ import Link from "next/link";
 import { staffScope } from "@/ui/server/staff";
 import { myShifts } from "@/modules/reporting/dashboard";
 import { addDays, todayIn, weekStartOf } from "@/shared/time/zone";
-import { faDay, faTime, faDigits } from "@/ui/format";
+import { faDay, faTime, faHours } from "@/ui/format";
 
 export const metadata = { title: "برنامهٔ من" };
 
@@ -44,7 +44,7 @@ export default async function MyShifts() {
               <h2>
                 {faDay(w)} تا {faDay(addDays(w, 6))}
               </h2>
-              <small className="sub">{faDigits((total(list) / 60).toFixed(1).replace(".0", ""))} ساعت</small>
+              <small className="sub">{faHours(total(list))} ساعت</small>
             </div>
             {list.length === 0 ? (
               <p className="sub">شیفتی ندارید.</p>

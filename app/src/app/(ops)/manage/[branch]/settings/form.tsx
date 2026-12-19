@@ -80,7 +80,7 @@ export function SettingsForm({ branch, s }: { branch: string; s: Settings }) {
       <fieldset>
         <legend>ساعت پذیرش سفارش</legend>
         {hours.map((w, i) => (
-          <div key={i} className="row">
+          <div key={i} className="hoursrow">
             <select
               aria-label="روز"
               className="input"

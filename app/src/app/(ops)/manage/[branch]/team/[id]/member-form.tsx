@@ -55,7 +55,7 @@ export function MemberForm({
     >
       <fieldset>
         <legend>مهارت‌ها</legend>
-        <div className="wrap">
+        <div className="row wrap">
           {skills.map((s) => (
             <label key={s.id} className="check">
               <input

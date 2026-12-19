@@ -37,7 +37,7 @@ export function InviteForm({ branch, skills }: { branch: string; skills: { id: s
         </div>
         <fieldset>
           <legend>مهارت‌ها</legend>
-          <div className="wrap">
+          <div className="row wrap">
             {skills.map((s) => (
               <label key={s.id} className="check">
                 <input type="checkbox" name="skills" value={s.id} /> {s.name}

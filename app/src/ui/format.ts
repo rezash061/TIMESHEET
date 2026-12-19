@@ -7,11 +7,24 @@ import {
   faHm,
   faDateTime,
   faDayShort,
+  faDayNumber,
   WEEKDAYS,
 } from "@/shared/time/persian";
 import { formatToman } from "@/shared/money/amount";
 
-export { faDigits, faDay, faTime, faDuration, faHours, faHm, faDateTime, faDayShort, WEEKDAYS, formatToman };
+export {
+  faDigits,
+  faDay,
+  faTime,
+  faDuration,
+  faHours,
+  faHm,
+  faDateTime,
+  faDayShort,
+  faDayNumber,
+  WEEKDAYS,
+  formatToman,
+};
 
 export const initials = (name: string) =>
   name
