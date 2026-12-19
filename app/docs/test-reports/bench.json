@@ -1,0 +1,35 @@
+{
+  "instance": {
+    "employees": 30,
+    "slots": 84,
+    "skills": 3,
+    "seed": 20261219
+  },
+  "engine": "highs",
+  "status": "optimal",
+  "score": [
+    0,
+    0,
+    19440,
+    235,
+    84,
+    0
+  ],
+  "filled": 84,
+  "gaps": 0,
+  "violations": 0,
+  "validatorScore": [
+    0,
+    0,
+    19440,
+    235,
+    84,
+    0
+  ],
+  "scoreMatches": true,
+  "wallMs": 2192,
+  "rssMb": 231,
+  "heapDeltaMb": 3,
+  "node": "v22.23.5",
+  "at": "2026-12-19T13:53:05.215Z"
+}

@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+uploads/
+AGENTS.md
+.claude/
+shot.tmp.mjs
+guest.tmp.mjs

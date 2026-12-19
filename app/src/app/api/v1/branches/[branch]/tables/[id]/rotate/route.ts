@@ -1,0 +1,7 @@
+import { z } from "zod";
+import { api, created, accepted, uuid, isoDate } from "@/shared/server/handler";
+
+import { rotateTable } from "@/modules/catalog/service";
+export const POST = api({ auth: "manager", idempotent: true, requireIfMatch: true }, async (c) =>
+  rotateTable(c.scope!, uuid.parse(c.params.id), c.ifMatch),
+);
