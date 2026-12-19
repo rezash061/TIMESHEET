@@ -11,15 +11,20 @@ function isoToDate(iso: string) {
   return new Date(Date.UTC(y, m - 1, d, 12));
 }
 
-/** '1405 آذر 28' style, from an ISO local date */
+/** "شنبه ۲۸ آذر ۱۴۰۵" style, from an ISO local date. Built from parts because ICU's
+ * Persian pattern with weekday and year comes out as "۱۴۰۵ آذر ۲۸, شنبه". */
 export function faDay(iso: string, opts: { weekday?: boolean; year?: boolean } = {}) {
-  return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+  const parts = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
     timeZone: "UTC",
     day: "numeric",
     month: "long",
-    ...(opts.year ? { year: "numeric" } : {}),
-    ...(opts.weekday ? { weekday: "long" } : {}),
-  }).format(isoToDate(iso));
+    year: "numeric",
+    weekday: "long",
+  }).formatToParts(isoToDate(iso));
+  const part = (t: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === t)?.value ?? "";
+  return [opts.weekday && part("weekday"), part("day"), part("month"), opts.year && part("year")]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function faDayShort(iso: string) {
@@ -67,3 +72,10 @@ export function faDuration(min: number) {
 
 export const faHours = (min: number) =>
   faDigits(Number.isInteger(min / 60) ? String(min / 60) : (min / 60).toFixed(1)).replace(".", "٫");
+
+/** Jalali day of month ("۲۸") for an ISO local date. */
+export function faDayNumber(iso: string) {
+  return new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone: "UTC", day: "numeric" }).format(
+    isoToDate(iso),
+  );
+}

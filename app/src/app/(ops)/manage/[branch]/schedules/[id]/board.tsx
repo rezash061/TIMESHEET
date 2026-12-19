@@ -9,6 +9,7 @@ import { Icon } from "@/ui/icons";
 import { addDays } from "@/shared/time/zone";
 import {
   faDay,
+  faDayNumber,
   faDigits,
   faHours,
   WEEKDAYS,
@@ -157,7 +158,10 @@ export function Board({
     }
     return [...m.values()].sort(
       (a, b) =>
-        Number(a.extra) - Number(b.extra) || a.startMin - b.startMin || a.skill.localeCompare(b.skill),
+        Number(a.extra) - Number(b.extra) ||
+        a.startMin - b.startMin ||
+        a.label.localeCompare(b.label, "fa") ||
+        a.skill.localeCompare(b.skill, "fa"),
     );
   }, [data.slots, zone]);
   const shown = rows.filter(
@@ -354,7 +358,7 @@ export function Board({
                   <th scope="row" style={{ textAlign: "right", background: "#fff", fontWeight: 400 }}>
                     <b>{r.skill}</b>
                     <small>
-                      {r.label} • {r.time}
+                      {r.label} • <span className="nowrap">{r.time}</span>
                     </small>
                   </th>
                   {days.map((d) => {
@@ -385,7 +389,7 @@ export function Board({
                 onClick={() => setDay(i)}
               >
                 {WEEKDAYS[i][0]}
-                <b>{faDigits(Number(d.slice(8)))}</b>
+                <b>{faDayNumber(d)}</b>
               </button>
             ))}
           </div>

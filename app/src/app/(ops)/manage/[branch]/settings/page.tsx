@@ -3,6 +3,9 @@ import { getSettings } from "@/modules/tenancy/service";
 import { faDateTime } from "@/ui/format";
 import { SettingsForm, type Settings } from "./form";
 
+const PLAN_FA: Record<string, string> = { pilot: "پایلوت" };
+const SUBSCRIPTION_FA: Record<string, string> = { trial: "دورهٔ آزمایشی", active: "فعال" };
+
 export const metadata = { title: "تنظیمات شعبه" };
 
 export default async function SettingsPage({ params }: { params: Promise<{ branch: string }> }) {
@@ -20,7 +23,8 @@ export default async function SettingsPage({ params }: { params: Promise<{ branc
       <div className="title">
         <h1>تنظیمات شعبه</h1>
         <p>
-          {s.orgName} · اشتراک {s.plan} ({s.subscription === "trial" ? "آزمایشی" : s.subscription}) تا{" "}
+          {s.orgName} · اشتراک {PLAN_FA[s.plan] ?? s.plan} (
+          {SUBSCRIPTION_FA[s.subscription] ?? s.subscription}) تا{" "}
           {faDateTime(s.subscriptionUntil, scope.zone)}
         </p>
       </div>

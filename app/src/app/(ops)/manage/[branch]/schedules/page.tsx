@@ -192,11 +192,11 @@ export default async function Schedules({
                         <span className="badge gray">داده‌ها تغییر کرده</span>
                       )}
                     </td>
-                    <td>
+                    <td className="nowrap">
                       {faDigits(v.filled)} از {faDigits(v.slots)}
                     </td>
                     <td>{v.status === "manual" ? "ویرایش دستی" : (STATUS_FA[v.status] ?? v.status)}</td>
-                    <td>{faDateTime(v.publishedAt ?? v.createdAt, scope.zone)}</td>
+                    <td className="nowrap">{faDateTime(v.publishedAt ?? v.createdAt, scope.zone)}</td>
                     <td>
                       <Link className="btn link" href={`${base}/schedules/${v.id}`}>
                         {v.state === "draft" ? "بررسی و ویرایش" : "مشاهده"}
