@@ -53,7 +53,7 @@ export async function managerToday(scope: Scope) {
        FROM schedules sc JOIN weeks w ON w.org=sc.org AND w.branch=sc.branch AND w.id=sc.week
        LEFT JOIN shifts sh ON sh.org=sc.org AND sh.branch=sc.branch AND sh.schedule=sc.id LEFT JOIN slots sl ON sl.org=sh.org AND sl.branch=sh.branch AND sl.shift=sh.id
       WHERE sc.org=$1 AND sc.branch=$2 AND w.first_day=$3 AND sc.state IN ('published','draft')
-      GROUP BY sc.id ORDER BY (sc.state='published') DESC, sc.version DESC LIMIT 1`,
+      GROUP BY sc.org,sc.id ORDER BY (sc.state='published') DESC, sc.version DESC LIMIT 1`,
     [scope.org, scope.branch, week],
   );
   const recentOrders = await q(
