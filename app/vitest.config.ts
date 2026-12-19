@@ -17,6 +17,7 @@ export default defineConfig({
           include: ["tests/postgres/**/*.test.ts"],
           environment: "node",
           setupFiles: ["tests/postgres/setup.ts"],
+          globalSetup: ["tests/postgres/global-setup.ts"],
           fileParallelism: false,
           testTimeout: 60000,
           hookTimeout: 60000,
