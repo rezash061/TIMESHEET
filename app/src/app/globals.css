@@ -270,3 +270,11 @@ ul.plain { list-style: none; padding: 0; margin: 0; }
 .bell { color: #975506; border-color: #f0c98f; }
 .shell-head .count { margin: 0; }
 .axisnums { display: flex; justify-content: space-between; }
+.phone { position: sticky; top: 84px; width: 300px; margin: 0 auto; border: 10px solid #1d2a24; border-radius: 34px; background: #fff; height: 600px; overflow: hidden; }
+.phone-screen { height: 100%; overflow: auto; padding: 14px; font-size: 13px; }
+.phone .itemcard { margin: 6px 0; }
+.qrgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.qr svg { width: 100%; height: auto; display: block; }
+@media print { .noprint, .shell-side, .shell-head, .phone-nav, .testmode { display: none !important; } .shell-main { margin: 0; padding: 0; } .qrcard { break-inside: avoid; border: 1px solid #000; } }
+.qgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.qnew { box-shadow: inset 0 0 0 2px #e2a14a; }

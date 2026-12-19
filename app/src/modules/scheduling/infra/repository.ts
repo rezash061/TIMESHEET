@@ -76,11 +76,10 @@ export async function loadWeekInput(
   const anchor = localToUtc(firstDay, 0, s.zone);
   const horizon0 = new Date(anchor.getTime() - 2 * 86400e3);
   const horizon1 = new Date(anchor.getTime() + 9 * 86400e3);
-  const [templates, changes, periods] = await Promise.all([
-    loadTemplates(db, s, firstDay, until),
-    loadChanges(db, s, firstDay, until),
-    loadPeriods(db, s, addDays(firstDay, -1), addDays(firstDay, 9)),
-  ]);
+  // sequential: one transaction client cannot run concurrent queries
+  const templates = await loadTemplates(db, s, firstDay, until);
+  const changes = await loadChanges(db, s, firstDay, until);
+  const periods = await loadPeriods(db, s, addDays(firstDay, -1), addDays(firstDay, 9));
   const members = await q<{ id: string; skills: string[]; max: number; target: number; rest: number }>(
     db,
     `SELECT m.id,m.max_min AS max,m.target_min AS target,m.rest_min AS rest,

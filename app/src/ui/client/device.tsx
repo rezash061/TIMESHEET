@@ -106,7 +106,14 @@ export function PushToggle({ branch, vapid, existing }: { branch: string; vapid:
           const reg = await navigator.serviceWorker.ready;
           const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(vapid) });
           const j = sub.toJSON();
-          await call("POST", `/api/v1/branches/${branch}/me/push-subscriptions`, { endpoint: j.endpoint, keys: j.keys }, { idem: true });
+          let deviceId = localStorage.getItem("sarv_device");
+          if (!deviceId) localStorage.setItem("sarv_device", (deviceId = crypto.randomUUID()));
+          await call(
+            "POST",
+            `/api/v1/branches/${branch}/me/push-subscriptions`,
+            { deviceId, topics: ["schedule", "offers", "orders", "leave"], subscription: { endpoint: j.endpoint, keys: j.keys } },
+            { idem: true },
+          );
           setState("on");
           toast("اعلان این دستگاه فعال شد");
         } catch (e) {
