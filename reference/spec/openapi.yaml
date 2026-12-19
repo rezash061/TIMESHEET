@@ -1,0 +1,3779 @@
+openapi: 3.1.0
+info:
+  title: Cafe Operations
+  version: 1.0.0
+servers:
+- url: /api/v1
+paths:
+  /organizations:
+    post:
+      tags:
+      - S
+      operationId: post_organizations
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Branch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                branchName:
+                  type: string
+                slug:
+                  type: string
+                zone:
+                  type: string
+              required:
+              - name
+              - branchName
+              - slug
+              - zone
+              additionalProperties: false
+  /invites/accept:
+    post:
+      tags:
+      - S
+      operationId: post_invites_accept
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+              required:
+              - token
+              additionalProperties: false
+  /me/branches:
+    get:
+      tags:
+      - S
+      operationId: get_me_branches
+      parameters: []
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Branch[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Branch'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/settings:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_settings
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Branch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      tags:
+      - M
+      operationId: put_branches_branch_settings
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Branch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                hours:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Window'
+                policy:
+                  $ref: '#/components/schemas/Policy'
+                ordering:
+                  type: boolean
+              required:
+              - name
+              - hours
+              - policy
+              - ordering
+              additionalProperties: false
+  /branches/{branch}/corrections:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_corrections
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Correction[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Correction'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/prints:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_prints
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Print[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Print'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/refunds:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_refunds
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Refund[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Refund'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/refunds/{id}/confirm:
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_refunds_id_confirm
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Refund
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reference:
+                  type: string
+              required:
+              - reference
+              additionalProperties: false
+  /branches/{branch}/reports/reconciliation:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_reports_reconciliation
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: until
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Order[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/invites:
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_invites
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role:
+                  type: string
+                  enum:
+                  - manager
+                  - employee
+                email:
+                  type: string
+              required:
+              - role
+              - email
+              additionalProperties: false
+  /branches/{branch}/team:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_team
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Member[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Member'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/team/{id}:
+    patch:
+      tags:
+      - M
+      operationId: patch_branches_branch_team_id
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Member
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                skills:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                permissions:
+                  type: array
+                  items:
+                    type: string
+                targetMin:
+                  type: integer
+                maxMin:
+                  type: integer
+                restMin:
+                  type: integer
+                active:
+                  type: boolean
+              required: []
+              additionalProperties: false
+  /branches/{branch}/skills:
+    get:
+      tags:
+      - E
+      operationId: get_branches_branch_skills
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Skill[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Skill'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_skills
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Skill
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+              required:
+              - name
+              additionalProperties: false
+  /branches/{branch}/templates:
+    get:
+      tags:
+      - E
+      operationId: get_branches_branch_templates
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Template[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Template'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_templates
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Template
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Template'
+  /branches/{branch}/templates/{id}:
+    put:
+      tags:
+      - M
+      operationId: put_branches_branch_templates_id
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Template
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Template'
+  /branches/{branch}/exceptions:
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_exceptions
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Change'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Change'
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_exceptions
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Change[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Change'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/me/availability:
+    get:
+      tags:
+      - E
+      operationId: get_branches_branch_me_availability
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Period[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Period'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - E
+      operationId: post_branches_branch_me_availability
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Period
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Period'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Period'
+  /branches/{branch}/me/availability/{id}:
+    put:
+      tags:
+      - E
+      operationId: put_branches_branch_me_availability_id
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Period
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Period'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Period'
+  /branches/{branch}/team/{id}/availability:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_team_id_availability
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Period[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Period'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/reminders:
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_reminders
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '202':
+          description: Job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                members:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                week:
+                  type: string
+                  format: date
+              required:
+              - members
+              - week
+              additionalProperties: false
+  /branches/{branch}/leaves:
+    post:
+      tags:
+      - E
+      operationId: post_branches_branch_leaves
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Leave
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Leave'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                start:
+                  type: string
+                  format: date-time
+                end:
+                  type: string
+                  format: date-time
+                reason:
+                  type: string
+              required:
+              - start
+              - end
+              additionalProperties: false
+    get:
+      tags:
+      - E
+      operationId: get_branches_branch_leaves
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Leave[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Leave'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/leaves/{id}/decision:
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_leaves_id_decision
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Leave
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Leave'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                  - approve
+                  - reject
+                reason:
+                  type: string
+              required:
+              - decision
+              additionalProperties: false
+  /branches/{branch}/schedules/generate:
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_schedules_generate
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '202':
+          description: Job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                week:
+                  type: string
+                  format: date
+                base:
+                  type: string
+                  format: uuid
+                lockedSlots:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+              required:
+              - week
+              - lockedSlots
+              additionalProperties: false
+  /branches/{branch}/jobs/{id}:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_jobs_id
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/schedules:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_schedules
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: until
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Schedule[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Schedule'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/schedules/{id}:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_schedules_id
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Schedule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/schedules/{id}/slots/{slot}:
+    patch:
+      tags:
+      - M
+      operationId: patch_branches_branch_schedules_id_slots_slot
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: slot
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Schedule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                person:
+                  type: string
+                  format: uuid
+                locked:
+                  type: boolean
+              required:
+              - locked
+              additionalProperties: false
+  /branches/{branch}/schedules/{id}/publish:
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_schedules_id_publish
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Schedule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                allowGaps:
+                  type: boolean
+              required:
+              - allowGaps
+              additionalProperties: false
+  /branches/{branch}/me/shifts:
+    get:
+      tags:
+      - E
+      operationId: get_branches_branch_me_shifts
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: until
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Slot[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Slot'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/slots/{id}/candidates:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_slots_id_candidates
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Candidate[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Candidate'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/slots/{id}/offers:
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_slots_id_offers
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Offer[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Offer'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                people:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                expires:
+                  type: string
+                  format: date-time
+              required:
+              - people
+              - expires
+              additionalProperties: false
+  /branches/{branch}/me/offers:
+    get:
+      tags:
+      - E
+      operationId: get_branches_branch_me_offers
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Offer[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Offer'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/offers/{id}/reply:
+    post:
+      tags:
+      - E
+      operationId: post_branches_branch_offers_id_reply
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Offer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                accept:
+                  type: boolean
+              required:
+              - accept
+              additionalProperties: false
+  /branches/{branch}/me/notices:
+    get:
+      tags:
+      - E
+      operationId: get_branches_branch_me_notices
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Notice[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notice'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/me/notices/{id}/read:
+    post:
+      tags:
+      - E
+      operationId: post_branches_branch_me_notices_id_read
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Notice
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notice'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/clock:
+    post:
+      tags:
+      - E
+      operationId: post_branches_branch_clock
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - in
+                  - breakStart
+                  - breakEnd
+                  - out
+                slot:
+                  type: string
+                  format: uuid
+              required:
+              - action
+              additionalProperties: false
+  /branches/{branch}/attendance:
+    get:
+      tags:
+      - E
+      operationId: get_branches_branch_attendance
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: until
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Entry[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Entry'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/attendance/{id}/corrections:
+    post:
+      tags:
+      - E
+      operationId: post_branches_branch_attendance_id_corrections
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                start:
+                  type: string
+                  format: date-time
+                end:
+                  type: string
+                  format: date-time
+                reason:
+                  type: string
+              required:
+              - start
+              - end
+              - reason
+              additionalProperties: false
+  /branches/{branch}/corrections/{id}/decision:
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_corrections_id_decision
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                  - approve
+                  - reject
+                reason:
+                  type: string
+              required:
+              - decision
+              - reason
+              additionalProperties: false
+  /branches/{branch}/attendance/{id}/approve:
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_attendance_id_approve
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/reports/time.csv:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_reports_time_csv
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: until
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      security:
+      - session: []
+      responses:
+        '200':
+          description: csv
+          content:
+            text/csv:
+              schema:
+                type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/reports/sales.csv:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_reports_sales_csv
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: until
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      security:
+      - session: []
+      responses:
+        '200':
+          description: csv
+          content:
+            text/csv:
+              schema:
+                type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/menus:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_menus
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Menu[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Menu'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_menus
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Menu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Menu'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Menu'
+  /branches/{branch}/menus/{id}:
+    put:
+      tags:
+      - M
+      operationId: put_branches_branch_menus_id
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Menu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Menu'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Menu'
+  /branches/{branch}/menus/{id}/publish:
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_menus_id_publish
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Menu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Menu'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/items/{id}:
+    patch:
+      tags:
+      - O
+      operationId: patch_branches_branch_items_id
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                state:
+                  type: string
+                  enum:
+                  - available
+                  - unavailable
+                  - hidden
+              required:
+              - state
+              additionalProperties: false
+  /branches/{branch}/menus/{id}/prices:
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_menus_id_prices
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Menu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Menu'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                preview:
+                  type: boolean
+                prices:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Option'
+              required:
+              - preview
+              - prices
+              additionalProperties: false
+  /branches/{branch}/tables:
+    get:
+      tags:
+      - M
+      operationId: get_branches_branch_tables
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Table[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Table'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_tables
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Qr'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label:
+                  type: string
+              required:
+              - label
+              additionalProperties: false
+  /branches/{branch}/tables/{id}/rotate:
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_tables_id_rotate
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Qr'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/tables/{id}:
+    patch:
+      tags:
+      - M
+      operationId: patch_branches_branch_tables_id
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Table
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Table'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                active:
+                  type: boolean
+              required:
+              - active
+              additionalProperties: false
+  /public/{slug}/menu:
+    get:
+      tags:
+      - P
+      operationId: get_public_slug_menu
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Menu[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Menu'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /public/{slug}/visit:
+    post:
+      tags:
+      - P
+      operationId: post_public_slug_visit
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Table
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Table'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+              required:
+              - code
+              additionalProperties: false
+  /checkout:
+    post:
+      tags:
+      - G
+      operationId: post_checkout
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - guest: []
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lines:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Line'
+                expectedTotal:
+                  type: integer
+                menuRevs:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Resource'
+              required:
+              - lines
+              - expectedTotal
+              - menuRevs
+              additionalProperties: false
+  /orders/{id}:
+    get:
+      tags:
+      - G
+      operationId: get_orders_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - guest: []
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /orders/{id}/pay:
+    post:
+      tags:
+      - G
+      operationId: post_orders_id_pay
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - guest: []
+      responses:
+        '200':
+          description: Redirect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Redirect'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /payments/{provider}/callback:
+    post:
+      tags:
+      - P
+      operationId: post_payments_provider_callback
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reference:
+                  type: string
+                status:
+                  type: string
+              required:
+              - reference
+              - status
+              additionalProperties: false
+  /branches/{branch}/orders:
+    get:
+      tags:
+      - O
+      operationId: get_branches_branch_orders
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: until
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Order[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /branches/{branch}/orders/{id}/transition:
+    post:
+      tags:
+      - O
+      operationId: post_branches_branch_orders_id_transition
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                next:
+                  type: string
+                  enum:
+                  - accepted
+                  - preparing
+                  - ready
+                  - served
+                  - cancelled
+                reason:
+                  type: string
+              required:
+              - next
+              additionalProperties: false
+  /branches/{branch}/orders/{id}/refund:
+    post:
+      tags:
+      - M
+      operationId: post_branches_branch_orders_id_refund
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+              required:
+              - reason
+              additionalProperties: false
+  /branches/{branch}/orders/{id}/print:
+    post:
+      tags:
+      - O
+      operationId: post_branches_branch_orders_id_print
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Print
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Print'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                duplicate:
+                  type: boolean
+              required:
+              - kind
+              - duplicate
+              additionalProperties: false
+  /branches/{branch}/prints/{id}:
+    patch:
+      tags:
+      - O
+      operationId: patch_branches_branch_prints_id
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                state:
+                  type: string
+                  enum:
+                  - opened
+                  - confirmed
+                  - failed
+              required:
+              - state
+              additionalProperties: false
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: session
+    guest:
+      type: apiKey
+      in: cookie
+      name: guest
+  schemas:
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        traceId:
+          type: string
+        details:
+          type: object
+      required:
+      - code
+      - message
+      - traceId
+      additionalProperties: false
+    Resource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rev:
+          type: integer
+      required:
+      - id
+      - rev
+      additionalProperties: false
+    Branch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rev:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        zone:
+          type: string
+        hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/Window'
+        policy:
+          $ref: '#/components/schemas/Policy'
+        ordering:
+          type: boolean
+      required:
+      - id
+      - rev
+      - name
+      - slug
+      - zone
+      - hours
+      - policy
+      - ordering
+      additionalProperties: false
+    Policy:
+      type: object
+      properties:
+        cutoffMin:
+          type: integer
+        weekStart:
+          type: integer
+      required:
+      - cutoffMin
+      - weekStart
+      additionalProperties: false
+    Window:
+      type: object
+      properties:
+        weekday:
+          type: integer
+        startMin:
+          type: integer
+        endMin:
+          type: integer
+      required:
+      - weekday
+      - startMin
+      - endMin
+      additionalProperties: false
+    Member:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rev:
+          type: integer
+        displayName:
+          type: string
+        role:
+          type: string
+          enum:
+          - employee
+          - manager
+        skills:
+          type: array
+          items:
+            type: string
+            format: uuid
+        targetMin:
+          type: integer
+        maxMin:
+          type: integer
+        restMin:
+          type: integer
+        permissions:
+          type: array
+          items:
+            type: string
+        active:
+          type: boolean
+      required:
+      - id
+      - rev
+      - displayName
+      - role
+      - skills
+      - targetMin
+      - maxMin
+      - restMin
+      - permissions
+      - active
+      additionalProperties: false
+    Rule:
+      type: object
+      properties:
+        weekday:
+          type: integer
+        day:
+          type: string
+          format: date
+        startMin:
+          type: integer
+        endMin:
+          type: integer
+        kind:
+          type: string
+          enum:
+          - allow
+          - deny
+          - prefer
+          - avoid
+        templateId:
+          type: string
+          format: uuid
+        templateRev:
+          type: integer
+      required:
+      - startMin
+      - endMin
+      - kind
+      additionalProperties: false
+    Period:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rev:
+          type: integer
+        from:
+          type: string
+          format: date
+        until:
+          type: string
+          format: date
+        defaultOpen:
+          type: boolean
+        confirmed:
+          type: boolean
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+      required:
+      - id
+      - rev
+      - from
+      - until
+      - defaultOpen
+      - confirmed
+      - rules
+      additionalProperties: false
+    Need:
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+        qty:
+          type: integer
+      required:
+      - skillId
+      - qty
+      additionalProperties: false
+    Template:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rev:
+          type: integer
+        label:
+          type: string
+        weekday:
+          type: integer
+        from:
+          type: string
+          format: date
+        until:
+          type: string
+          format: date
+        startMin:
+          type: integer
+        endMin:
+          type: integer
+        nextDay:
+          type: boolean
+        breakMin:
+          type: integer
+        needs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Need'
+      required:
+      - id
+      - rev
+      - label
+      - weekday
+      - from
+      - until
+      - startMin
+      - endMin
+      - nextDay
+      - breakMin
+      - needs
+      additionalProperties: false
+    Leave:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rev:
+          type: integer
+        person:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        state:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+      required:
+      - id
+      - rev
+      - person
+      - start
+      - end
+      - state
+      additionalProperties: false
+    Slot:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        skill:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        locked:
+          type: boolean
+        person:
+          type: string
+          format: uuid
+        diagnosis:
+          type: object
+      required:
+      - id
+      - skill
+      - start
+      - end
+      - locked
+      additionalProperties: false
+    Schedule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rev:
+          type: integer
+        week:
+          type: string
+          format: date
+        state:
+          type: string
+          enum:
+          - draft
+          - published
+          - archived
+        inputRev:
+          type: integer
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+        score:
+          type: array
+          items:
+            type: integer
+      required:
+      - id
+      - rev
+      - week
+      - state
+      - inputRev
+      - slots
+      additionalProperties: false
+    Candidate:
+      type: object
+      properties:
+        person:
+          type: string
+          format: uuid
+        minutesAfter:
+          type: integer
+        reasons:
+          type: array
+          items:
+            type: string
+        score:
+          type: array
+          items:
+            type: integer
+      required:
+      - person
+      - minutesAfter
+      - reasons
+      additionalProperties: false
+    Job:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum:
+          - queued
+          - running
+          - done
+          - failed
+        result:
+          type: object
+      required:
+      - id
+      - state
+      additionalProperties: false
+    Offer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slot:
+          type: string
+          format: uuid
+        expires:
+          type: string
+          format: date-time
+        state:
+          type: string
+      required:
+      - id
+      - slot
+      - expires
+      - state
+      additionalProperties: false
+    Entry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rev:
+          type: integer
+        person:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        netMin:
+          type: integer
+        state:
+          type: string
+      required:
+      - id
+      - rev
+      - person
+      - start
+      - state
+      additionalProperties: false
+    Option:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        price:
+          type: integer
+      required:
+      - id
+      - name
+      - price
+      additionalProperties: false
+    Group:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        min:
+          type: integer
+        max:
+          type: integer
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+      required:
+      - id
+      - name
+      - min
+      - max
+      - choices
+      additionalProperties: false
+    Item:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        image:
+          type: string
+          format: uri
+        tags:
+          type: array
+          items:
+            type: string
+        state:
+          type: string
+          enum:
+          - available
+          - unavailable
+          - hidden
+        station:
+          type: string
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/Group'
+      required:
+      - id
+      - name
+      - description
+      - tags
+      - state
+      - station
+      - variants
+      - groups
+      additionalProperties: false
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        position:
+          type: integer
+        layout:
+          type: string
+          enum:
+          - list
+          - grid
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+      required:
+      - id
+      - name
+      - position
+      - layout
+      - items
+      additionalProperties: false
+    Menu:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rev:
+          type: integer
+        name:
+          type: string
+        windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/Window'
+        theme:
+          type: object
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+      required:
+      - id
+      - rev
+      - name
+      - windows
+      - theme
+      - categories
+      additionalProperties: false
+    Line:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        options:
+          type: array
+          items:
+            type: string
+            format: uuid
+        qty:
+          type: integer
+        note:
+          type: string
+      required:
+      - variant
+      - options
+      - qty
+      additionalProperties: false
+    ReceiptLine:
+      type: object
+      properties:
+        name:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        unitPrice:
+          type: integer
+        qty:
+          type: integer
+        note:
+          type: string
+      required:
+      - name
+      - options
+      - unitPrice
+      - qty
+      additionalProperties: false
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rev:
+          type: integer
+        table:
+          type: string
+        state:
+          type: string
+        payment:
+          type: string
+        total:
+          type: integer
+        currency:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiptLine'
+      required:
+      - id
+      - rev
+      - table
+      - state
+      - payment
+      - total
+      - currency
+      - lines
+      additionalProperties: false
+    Table:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        active:
+          type: boolean
+      required:
+      - id
+      - label
+      - active
+      additionalProperties: false
+    Correction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rev:
+          type: integer
+        entry:
+          type: string
+          format: uuid
+        before:
+          type: object
+        proposed:
+          type: object
+        reason:
+          type: string
+        state:
+          type: string
+      required:
+      - id
+      - rev
+      - entry
+      - before
+      - proposed
+      - reason
+      - state
+      additionalProperties: false
+    Refund:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rev:
+          type: integer
+        payment:
+          type: string
+          format: uuid
+        state:
+          type: string
+        reason:
+          type: string
+      required:
+      - id
+      - rev
+      - payment
+      - state
+      - reason
+      additionalProperties: false
+    Notice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        body:
+          type: object
+        seen:
+          type: boolean
+      required:
+      - id
+      - body
+      - seen
+      additionalProperties: false
+    Change:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        day:
+          type: string
+          format: date
+        kind:
+          type: string
+          enum:
+          - closed
+          - extra
+          - reopen
+          - replace
+        template:
+          $ref: '#/components/schemas/Template'
+      required:
+      - id
+      - day
+      - kind
+      additionalProperties: false
+    Skill:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+      additionalProperties: false
+    Redirect:
+      type: object
+      properties:
+        attempt:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+      required:
+      - attempt
+      - url
+      additionalProperties: false
+    Print:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        payload:
+          type: object
+        copyNo:
+          type: integer
+      required:
+      - id
+      - payload
+      - copyNo
+      additionalProperties: false
+    Qr:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+      required:
+      - id
+      - url
+      additionalProperties: false
