@@ -1,0 +1,8 @@
+minimumReleaseAgeExclude:
+  - vite@8.4.5
+permissions:
+  esbuild:
+    build: true
+# Keep package links inside the project so Turbopack can resolve them.
+virtualStoreType: project
+virtualStoreDir: node_modules/.pnpm
